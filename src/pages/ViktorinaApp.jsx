@@ -1,13 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Clock,
-  Flame,
-  Lock,
-  ShieldAlert,
-  Sparkles,
-  Swords,
-  Trophy,
-  Users,
+  Clock, Flame, Lock, ShieldAlert, Sparkles, Swords, Trophy, Users,
+  Volume2, VolumeX, Zap, Crown, Star, ChevronRight, Gift, Bomb, Shield, TrendingUp,
 } from 'lucide-react';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -30,29 +24,31 @@ const GAME_MODES = [
     icon: '🪙',
     title: 'Oltin Xazina',
     desc: "To'g'ri javobdan keyin 3 ta sandiqdan birini oching: oltin, ×1.5 yoki o'g'irlash!",
+    gradient: 'from-amber-400 via-yellow-500 to-orange-500',
+    accent: '#f59e0b',
   },
   {
     id: 'hack',
     icon: '💻',
     title: 'Kiber-Hujum',
     desc: "Sinfdoshingiz ballining 22% ini Hack qilib tortib oling yoki xavfsiz ball yig'ing!",
+    gradient: 'from-emerald-400 via-green-500 to-teal-500',
+    accent: '#10b981',
   },
   {
     id: 'blizzard',
     icon: '❄️',
     title: "Qor Bo'roni",
     desc: "Ketma-ket to'g'ri javoblar (🔥 Combo ×2.25) va tezkorlik poygasi!",
+    gradient: 'from-sky-400 via-cyan-500 to-blue-500',
+    accent: '#0ea5e9',
   },
 ];
 
+/* ===================== Anti-cheat canvas ===================== */
 function ProtectedCanvasText({
-  text,
-  watermark = '',
-  fontSize = 15,
-  fontWeight = '600',
-  color = '#0f172a',
-  bgColor = '#ffffff',
-  drawNoise = false,
+  text, watermark = '', fontSize = 15, fontWeight = '600',
+  color = '#0f172a', bgColor = '#ffffff', drawNoise = false,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -77,12 +73,8 @@ function ProtectedCanvasText({
 
     for (const w of words) {
       const test = current ? `${current} ${w}` : w;
-      if (ctx.measureText(test).width <= maxW) {
-        current = test;
-      } else {
-        if (current) lines.push(current);
-        current = w;
-      }
+      if (ctx.measureText(test).width <= maxW) current = test;
+      else { if (current) lines.push(current); current = w; }
     }
     if (current) lines.push(current);
     if (lines.length === 0) lines.push('');
@@ -124,9 +116,7 @@ function ProtectedCanvasText({
     ctx.font = fontStr;
     ctx.fillStyle = color;
     ctx.textBaseline = 'top';
-    lines.forEach((line, idx) => {
-      ctx.fillText(line, padX, padY + idx * lineHeight);
-    });
+    lines.forEach((line, idx) => ctx.fillText(line, padX, padY + idx * lineHeight));
   }, [text, watermark, fontSize, fontWeight, color, bgColor, drawNoise]);
 
   return (
@@ -136,8 +126,173 @@ function ProtectedCanvasText({
   );
 }
 
+/* ===================== Ovoz tizimi ===================== */
+const SOUND_KEY = 'viktorina_sound_muted';
+
+function useSound() {
+  const [muted, setMuted] = useState(() => {
+    try { return localStorage.getItem(SOUND_KEY) === '1'; } catch { return false; }
+  });
+  const ctxRef = useRef(null);
+
+  const getCtx = useCallback(() => {
+    if (!ctxRef.current) {
+      try { ctxRef.current = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+    }
+    if (ctxRef.current?.state === 'suspended') ctxRef.current.resume().catch(() => {});
+    return ctxRef.current;
+  }, []);
+
+  const play = useCallback((type) => {
+    if (muted) return;
+    const ctx = getCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const tone = (freq, start, dur, vol = 0.1, wave = 'sine') => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now + start);
+        gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + start); osc.stop(now + start + dur + 0.05);
+      };
+      switch (type) {
+        case 'click': tone(700, 0, 0.06, 0.05, 'square'); break;
+        case 'select': tone(880, 0, 0.07, 0.07); tone(1240, 0.05, 0.1, 0.07); break;
+        case 'correct': [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.25, 0.09)); break;
+        case 'wrong': tone(220, 0, 0.15, 0.1, 'sawtooth'); tone(160, 0.1, 0.25, 0.1, 'sawtooth'); break;
+        case 'chest': tone(600, 0, 0.08, 0.07); tone(900, 0.06, 0.08, 0.08); tone(1300, 0.12, 0.22, 0.09); break;
+        case 'hack': tone(300, 0, 0.1, 0.08, 'square'); tone(450, 0.08, 0.12, 0.09, 'square'); tone(600, 0.16, 0.2, 0.08, 'square'); break;
+        case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.13, 0.4, 0.1)); break;
+        case 'tick': tone(1000, 0, 0.04, 0.04, 'square'); break;
+        case 'join': tone(440, 0, 0.08, 0.06); tone(660, 0.08, 0.12, 0.07); break;
+      }
+    } catch { /* silent */ }
+  }, [muted, getCtx]);
+
+  const toggleMute = useCallback(() => {
+    setMuted((m) => {
+      const next = !m;
+      try { localStorage.setItem(SOUND_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  return { muted, toggleMute, play };
+}
+
+function SoundToggle({ muted, onToggle }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="fixed top-3 right-3 z-[100] w-12 h-12 rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-90 shadow-2xl border-2"
+      style={{
+        background: muted ? 'rgba(255,255,255,0.95)' : 'linear-gradient(135deg, #a855f7, #ec4899)',
+        borderColor: muted ? 'rgba(148,163,184,0.4)' : 'rgba(255,255,255,0.5)',
+        boxShadow: muted ? '0 4px 20px rgba(0,0,0,0.15)' : '0 4px 24px rgba(236,72,153,0.5)',
+      }}
+      aria-label={muted ? 'Ovozni yoqish' : "Ovozni o'chirish"}
+    >
+      {muted ? <VolumeX size={22} className="text-slate-500" /> : <Volume2 size={22} className="text-white drop-shadow" />}
+    </button>
+  );
+}
+
+function useKeyframes() {
+  useEffect(() => {
+    const id = 'viktorina-keyframes';
+    if (document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = `
+      @keyframes vik-shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-10px)} 40%,80%{transform:translateX(10px)} }
+      @keyframes vik-pop { 0%{transform:scale(0.7);opacity:0} 60%{transform:scale(1.06)} 100%{transform:scale(1);opacity:1} }
+      @keyframes vik-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+      @keyframes vik-shine { 0%{background-position:-200% center} 100%{background-position:200% center} }
+      @keyframes vik-rainbow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+      @keyframes vik-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
+      @keyframes vik-spin-slow { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+      @keyframes vik-confetti { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(105vh) rotate(900deg);opacity:0} }
+      @keyframes vik-pulse-ring { 0%{transform:scale(0.9);opacity:0.8} 100%{transform:scale(1.6);opacity:0} }
+      @keyframes vik-glow { 0%,100%{box-shadow:0 0 24px rgba(168,85,247,0.5)} 50%{box-shadow:0 0 48px rgba(236,72,153,0.75)} }
+      @keyframes vik-wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-10deg)} 75%{transform:rotate(10deg)} }
+      @keyframes vik-rise { 0%{transform:translateY(60px) scale(0.7);opacity:0} 100%{transform:translateY(0) scale(1);opacity:1} }
+      @keyframes vik-crown-pop { 0%{transform:scale(0) rotate(-180deg);opacity:0} 70%{transform:scale(1.2) rotate(10deg)} 100%{transform:scale(1) rotate(0);opacity:1} }
+      .vik-rainbow-bg { background: linear-gradient(270deg, #8b5cf6, #ec4899, #f97316, #06b6d4, #8b5cf6); background-size: 400% 400%; animation: vik-rainbow 14s ease infinite; }
+      .vik-rainbow-text { background: linear-gradient(90deg, #fbbf24, #ec4899, #8b5cf6, #06b6d4, #fbbf24); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: vik-shine 4s linear infinite; }
+      .vik-pop { animation: vik-pop 0.45s cubic-bezier(0.34,1.56,0.64,1) both; }
+      .vik-shake { animation: vik-shake 0.5s ease; }
+      .vik-float { animation: vik-float 3s ease-in-out infinite; }
+      .vik-bounce { animation: vik-bounce 1.6s ease-in-out infinite; }
+      .vik-glow { animation: vik-glow 2.4s ease-in-out infinite; }
+      .vik-wiggle { animation: vik-wiggle 1s ease-in-out infinite; }
+      .vik-rise { animation: vik-rise 0.6s cubic-bezier(0.34,1.56,0.64,1) both; }
+      .vik-crown-pop { animation: vik-crown-pop 0.9s cubic-bezier(0.34,1.56,0.64,1) both; }
+      .vik-shine-overlay::before {
+        content:''; position:absolute; inset:0; border-radius:inherit;
+        background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.6) 50%, transparent 70%);
+        background-size: 200% 100%; animation: vik-shine 3s linear infinite; pointer-events:none; mix-blend-mode:overlay;
+      }
+    `;
+    document.head.appendChild(style);
+  }, []);
+}
+
+function Confetti({ count = 60 }) {
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: count }).map((_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 2.5,
+        duration: 2.6 + Math.random() * 2.4,
+        color: ['#fbbf24', '#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f97316', '#ef4444'][i % 7],
+        size: 8 + Math.random() * 10,
+        round: Math.random() > 0.5,
+      })),
+    [count],
+  );
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden z-40">
+      {pieces.map((p) => (
+        <span
+          key={p.id}
+          style={{
+            position: 'absolute',
+            left: `${p.left}%`,
+            top: '-20px',
+            width: p.size,
+            height: p.size,
+            background: p.color,
+            borderRadius: p.round ? '50%' : '2px',
+            animation: `vik-confetti ${p.duration}s linear ${p.delay}s infinite`,
+            boxShadow: `0 0 8px ${p.color}`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Screen({ children, className = '', style, muted, toggleMute }) {
+  return (
+    <div className={className} style={style}>
+      <SoundToggle muted={muted} onToggle={toggleMute} />
+      {children}
+    </div>
+  );
+}
+
+/* ===================== MAIN APP ===================== */
 export default function ViktorinaApp() {
   usePageTitle('⚡ Viktorina Arena');
+  useKeyframes();
+  const { muted, toggleMute, play } = useSound();
 
   const [initData, setInitData] = useState('');
   const [roomId, setRoomId] = useState('');
@@ -158,42 +313,24 @@ export default function ViktorinaApp() {
   const qStartRef = useRef(Date.now());
   const baseSizeRef = useRef({ w: window.innerWidth, h: window.innerHeight });
 
-  useEffect(() => {
-    stageRef.current = stage;
-  }, [stage]);
-
-  useEffect(() => {
-    roomRef.current = roomId;
-  }, [roomId]);
+  useEffect(() => { stageRef.current = stage; }, [stage]);
+  useEffect(() => { roomRef.current = roomId; }, [roomId]);
 
   const fetchState = useCallback(async (dataStr, rId) => {
     const res = await fetch(
       `${API_URL}/api/viktorina/state?room_id=${encodeURIComponent(rId || '')}`,
-      { headers: { 'X-Telegram-Init-Data': dataStr } }
+      { headers: { 'X-Telegram-Init-Data': dataStr } },
     );
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Xatolik');
     setArena(data);
     setRoomId(data.room_id);
-
-    if (data.me?.violated) {
-      setStage('violation');
-      return data;
+    if (data.me?.violated) { setStage('violation'); return data; }
+    if (data.me?.finished && stageRef.current !== 'action' && stageRef.current !== 'feedback') {
+      setStage('podium'); return data;
     }
-    if (
-      data.me?.finished &&
-      stageRef.current !== 'action' &&
-      stageRef.current !== 'feedback'
-    ) {
-      setStage('podium');
-      return data;
-    }
-    if (data.status === 'lobby') {
-      setStage('lobby');
-    } else if (
-      data.status === 'playing' &&
-      !['action', 'feedback', 'podium', 'violation'].includes(stageRef.current)
-    ) {
+    if (data.status === 'lobby') setStage('lobby');
+    else if (data.status === 'playing' && !['action', 'feedback', 'podium', 'violation'].includes(stageRef.current)) {
       setStage('playing');
     }
     return data;
@@ -201,24 +338,14 @@ export default function ViktorinaApp() {
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
-    if (!tg || !tg.initData) {
-      setStage('outside');
-      return;
-    }
-
-    tg.ready();
-    tg.expand();
-    if (typeof tg.enableClosingConfirmation === 'function') {
-      tg.enableClosingConfirmation();
-    }
+    if (!tg || !tg.initData) { setStage('outside'); return; }
+    tg.ready(); tg.expand();
+    if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     setInitData(tg.initData);
 
     fetch(`${API_URL}/api/viktorina/join`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Telegram-Init-Data': tg.initData,
-      },
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
       body: JSON.stringify({ room_id: '', avatar: '🐺', vote: 'gold' }),
     })
       .then(async (r) => {
@@ -227,80 +354,50 @@ export default function ViktorinaApp() {
         setRoomId(d.room_id);
         return fetchState(tg.initData, d.room_id);
       })
-      .catch((err) => {
-        setErrMsg(err.message || "Kirib bo'lmadi");
-        setStage('outside');
-      });
+      .catch((err) => { setErrMsg(err.message || "Kirib bo'lmadi"); setStage('outside'); });
   }, [fetchState]);
 
   useEffect(() => {
     if (!initData || !roomId) return;
     if (stage !== 'lobby' && stage !== 'podium') return;
-
     const ms = stage === 'lobby' ? 1200 : 3000;
-    const id = setInterval(() => {
-      fetchState(initData, roomId).catch(() => {});
-    }, ms);
+    const id = setInterval(() => { fetchState(initData, roomId).catch(() => {}); }, ms);
     return () => clearInterval(id);
   }, [initData, roomId, stage, fetchState]);
 
-  const triggerViolation = useCallback(
-    async (reason) => {
-      if (!['playing', 'action', 'feedback'].includes(stageRef.current)) return;
-      stageRef.current = 'violation';
-      setStage('violation');
-      setViolationReason(reason);
-      try {
-        await fetch(`${API_URL}/api/viktorina/violation`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Telegram-Init-Data': initData,
-          },
-          body: JSON.stringify({ room_id: roomRef.current, reason }),
-        });
-      } catch {
-        // ignore
-      }
-    },
-    [initData]
-  );
+  const triggerViolation = useCallback(async (reason) => {
+    if (!['playing', 'action', 'feedback'].includes(stageRef.current)) return;
+    stageRef.current = 'violation';
+    setStage('violation');
+    setViolationReason(reason);
+    try {
+      await fetch(`${API_URL}/api/viktorina/violation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
+        body: JSON.stringify({ room_id: roomRef.current, reason }),
+      });
+    } catch { /* ignore */ }
+  }, [initData]);
 
   useEffect(() => {
     if (!['playing', 'action', 'feedback'].includes(stage)) return;
     baseSizeRef.current = { w: window.innerWidth, h: window.innerHeight };
 
-    const block = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    };
-    const onVis = () => {
-      if (document.hidden) triggerViolation('Ilovadan chiqish aniqlandi');
-    };
-    const onBlur = () => {
-      triggerViolation("Ekran fokusi yo'qoldi (boshqa ilova / AI ochildi)");
-    };
+    const block = (e) => { e.preventDefault(); e.stopPropagation(); return false; };
+    const onVis = () => { if (document.hidden) triggerViolation('Ilovadan chiqish aniqlandi'); };
+    const onBlur = () => triggerViolation("Ekran fokusi yo'qoldi (boshqa ilova / AI ochildi)");
     const onKey = (e) => {
       const k = (e.key || '').toLowerCase();
-      if (k === 'printscreen') {
-        e.preventDefault();
-        triggerViolation('Skrinshot tugmasi bosildi');
-      } else if (
-        k === 'f12' ||
-        ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'u', 's', 'a'].includes(k))
-      ) {
+      if (k === 'printscreen') { e.preventDefault(); triggerViolation('Skrinshot tugmasi bosildi'); }
+      else if (k === 'f12' || ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'u', 's', 'a'].includes(k))) {
         e.preventDefault();
       }
     };
     const onResize = () => {
       const wr = window.innerWidth / Math.max(baseSizeRef.current.w, 1);
       const hr = window.innerHeight / Math.max(baseSizeRef.current.h, 1);
-      if (wr < 0.78 || hr < 0.62) {
-        triggerViolation("Ekran bo'lish (Split-screen) aniqlandi");
-      }
+      if (wr < 0.78 || hr < 0.62) triggerViolation("Ekran bo'lish (Split-screen) aniqlandi");
     };
-
     const tg = window.Telegram?.WebApp;
     const onDeact = () => triggerViolation('Telegram oynasi faolsizlantirildi');
 
@@ -329,43 +426,30 @@ export default function ViktorinaApp() {
     };
   }, [stage, triggerViolation]);
 
-  const sendAnswer = useCallback(
-    async (chosenIdx) => {
-      if (busy || !arena?.question) return;
-      setBusy(true);
-      const elapsed = (Date.now() - qStartRef.current) / 1000;
-      try {
-        const res = await fetch(`${API_URL}/api/viktorina/answer`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Telegram-Init-Data': initData,
-          },
-          body: JSON.stringify({
-            room_id: roomId,
-            q_index: arena.question.index,
-            chosen: chosenIdx,
-            elapsed_sec: elapsed,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Xato');
-
-        if (data.action_required) {
-          setActionData(data);
-          setStage('action');
-        } else {
-          setFeedback(data);
-          setStage('feedback');
-        }
-      } catch (err) {
-        setErrMsg(err.message || 'Xatolik');
-      } finally {
-        setBusy(false);
-      }
-    },
-    [busy, arena, initData, roomId]
-  );
+  const sendAnswer = useCallback(async (chosenIdx) => {
+    if (busy || !arena?.question) return;
+    setBusy(true);
+    play('click');
+    const elapsed = (Date.now() - qStartRef.current) / 1000;
+    try {
+      const res = await fetch(`${API_URL}/api/viktorina/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
+        body: JSON.stringify({
+          room_id: roomId,
+          q_index: arena.question.index,
+          chosen: chosenIdx,
+          elapsed_sec: elapsed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Xato');
+      play(data.is_correct ? 'correct' : 'wrong');
+      if (data.action_required) { setActionData(data); setStage('action'); }
+      else { setFeedback(data); setStage('feedback'); }
+    } catch (err) { setErrMsg(err.message || 'Xatolik'); }
+    finally { setBusy(false); }
+  }, [busy, arena, initData, roomId, play]);
 
   useEffect(() => {
     if (stage !== 'playing' || !arena?.question) return;
@@ -375,42 +459,36 @@ export default function ViktorinaApp() {
 
   useEffect(() => {
     if (stage !== 'playing' || !arena?.question || busy) return;
-    if (qTimeLeft <= 0) {
-      sendAnswer(-1);
-      return;
-    }
+    if (qTimeLeft <= 0) { sendAnswer(-1); return; }
+    if (qTimeLeft <= 5 && qTimeLeft > 0) play('tick');
     const t = setTimeout(() => setQTimeLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [stage, qTimeLeft, arena?.question, busy, sendAnswer]);
+  }, [stage, qTimeLeft, arena?.question, busy, sendAnswer, play]);
+
+  useEffect(() => { if (stage === 'podium') play('win'); }, [stage, play]);
 
   const updateLobbyChoice = async (nextAvatar, nextVote) => {
+    play('select');
     setAvatar(nextAvatar);
     setVote(nextVote);
     try {
       await fetch(`${API_URL}/api/viktorina/join`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Telegram-Init-Data': initData,
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
         body: JSON.stringify({ room_id: roomId, avatar: nextAvatar, vote: nextVote }),
       });
       await fetchState(initData, roomId);
-    } catch {
-      // ignore
-    }
+    } catch { /* ignore */ }
   };
 
   const handleAction = async (choice) => {
     if (busy || !actionData) return;
     setBusy(true);
+    play(actionData.action_required === 'chest' ? 'chest' : 'hack');
     try {
       const res = await fetch(`${API_URL}/api/viktorina/action`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Telegram-Init-Data': initData,
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
         body: JSON.stringify({
           room_id: roomId,
           action_type: actionData.action_required,
@@ -419,7 +497,7 @@ export default function ViktorinaApp() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Xato');
-
+      play('correct');
       setFeedback({
         is_correct: true,
         explain: actionData.explain,
@@ -430,119 +508,190 @@ export default function ViktorinaApp() {
       });
       setActionData(null);
       setStage('feedback');
-    } catch (err) {
-      setErrMsg(err.message);
-    } finally {
-      setBusy(false);
-    }
+    } catch (err) { setErrMsg(err.message); }
+    finally { setBusy(false); }
   };
 
   const goNextQuestion = async () => {
+    play('click');
     const nextState = await fetchState(initData, roomId);
     setFeedback(null);
-    if (nextState.me?.finished) {
-      setStage('podium');
-    } else {
-      setStage('playing');
-    }
+    if (nextState.me?.finished) setStage('podium');
+    else setStage('playing');
   };
 
+  // ✅ YANGI: yangi o'yin boshlash
+  const startNewGame = useCallback(async () => {
+    try {
+      play('click');
+      const res = await fetch(`${API_URL}/api/viktorina/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+        },
+        body: JSON.stringify({ room_id: '', avatar, vote }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Xatolik');
+      setFeedback(null);
+      setActionData(null);
+      await fetchState(initData, data.room_id);
+    } catch (err) { setErrMsg(err.message); }
+  }, [initData, avatar, vote, play, fetchState]);
+
+  /* ===================== LOADING ===================== */
   if (stage === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-bold text-slate-600">
-            ⚡ Viktorina Arenaga kirilmoqda...
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen vik-rainbow-bg flex items-center justify-center p-6 overflow-hidden">
+        <div className="text-center relative">
+          <div className="relative w-32 h-32 mx-auto mb-6">
+            <div className="absolute inset-0 rounded-full border-4 border-white/30" />
+            <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-white border-r-white animate-spin" />
+            <div className="absolute inset-3 rounded-full border-4 border-transparent border-b-pink-300 border-l-yellow-300 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.6s' }} />
+            <div className="absolute inset-0 flex items-center justify-center text-5xl vik-bounce">⚡</div>
+          </div>
+          <p className="text-white font-black text-lg tracking-wide drop-shadow-lg vik-pop">
+            Viktorina Arenaga kirilmoqda...
           </p>
+          <div className="mt-4 flex justify-center gap-1">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="w-3 h-3 rounded-full bg-white" style={{ animation: `vik-bounce 1s ease-in-out ${i * 0.15}s infinite` }} />
+            ))}
+          </div>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== OUTSIDE ===================== */
   if (stage === 'outside') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-5">
-        <div className="frost-card rounded-2xl p-6 max-w-sm text-center">
-          <Lock size={40} className="mx-auto text-sky-600 mb-3" />
-          <h1 className="text-lg font-bold text-slate-800 mb-2">
-            Viktorina Arena
-          </h1>
-          <p className="text-sm text-slate-600">
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen vik-rainbow-bg flex items-center justify-center p-5">
+        <div className="bg-white/95 backdrop-blur rounded-3xl p-8 max-w-sm text-center shadow-2xl vik-pop vik-glow">
+          <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mb-4 vik-float">
+            <Lock size={40} className="text-white" />
+          </div>
+          <h1 className="text-2xl font-black vik-rainbow-text mb-2">Viktorina Arena</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
             {errMsg || "Guruhdagi «⚡ Viktorina» tugmasi orqali Telegram ichidan kiring."}
           </p>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== VIOLATION ===================== */
   if (stage === 'violation') {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-red-950 to-slate-950 text-white flex items-center justify-center p-5 select-none">
-        <div className="bg-red-900/40 border border-red-400/40 rounded-2xl p-6 max-w-sm w-full text-center anim-pop">
-          <ShieldAlert size={48} className="mx-auto text-red-400 mb-3" />
-          <h1 className="text-xl font-extrabold mb-2">🚨 Nazorat buzildi!</h1>
-          <p className="text-sm text-red-100 mb-3">{violationReason}</p>
-          <p className="text-xs text-red-200/80">
-            Ballingiz 0 ga tushirildi va 10 daqiqalik cheklov qo'yildi.
-          </p>
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen bg-gradient-to-b from-red-950 via-red-900 to-slate-950 text-white flex items-center justify-center p-5">
+        <div className="bg-red-900/50 backdrop-blur-xl border-2 border-red-400/50 rounded-3xl p-8 max-w-sm w-full text-center vik-shake shadow-[0_0_80px_rgba(239,68,68,0.6)]">
+          <div className="w-24 h-24 mx-auto rounded-full bg-red-500/20 flex items-center justify-center mb-4 vik-wiggle">
+            <ShieldAlert size={56} className="text-red-400" />
+          </div>
+          <h1 className="text-3xl font-black mb-3 text-red-100">🚨 Nazorat buzildi!</h1>
+          <p className="text-base text-red-100 mb-4 font-semibold">{violationReason}</p>
+          <div className="bg-red-950/60 rounded-xl p-3">
+            <p className="text-xs text-red-200/90 leading-relaxed">
+              Ballingiz <b>0</b> ga tushirildi va <b>10 daqiqalik</b> cheklov qo'yildi.
+            </p>
+          </div>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== LOBBY ===================== */
   if (stage === 'lobby' && arena) {
     const joinedCount = arena.lobby_players?.length || 0;
     const minPlayers = arena.min_players || 5;
     const waitingPlayers = joinedCount < minPlayers;
+    const progressPct = Math.min(100, (joinedCount / minPlayers) * 100);
 
     return (
-      <div className="min-h-screen p-4 pb-10">
-        <div className="max-w-md mx-auto space-y-4">
-          <div className="winter-aurora rounded-2xl p-5 text-white shadow-xl text-center">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-white/15 px-3 py-1 rounded-full mb-2">
-              <Clock size={14} /> Boshlanishiga:
-            </span>
-            <div className="text-5xl font-black tracking-tight">
-              {arena.wait_seconds_left}s
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen pb-10" style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%)' }}>
+        <div className="max-w-md mx-auto px-4 pt-14 space-y-4">
+          <div className="relative rounded-3xl overflow-hidden vik-pop">
+            <div className="vik-rainbow-bg absolute inset-0 opacity-90" />
+            <div className="absolute inset-0 bg-black/30" />
+            <div className="relative p-6 text-white text-center">
+              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest bg-white/20 backdrop-blur px-3 py-1.5 rounded-full mb-3">
+                <Sparkles size={14} /> Boshlanishiga
+              </div>
+              <div className="relative inline-block">
+                <div className="text-7xl font-black tracking-tighter drop-shadow-2xl">
+                  {waitingPlayers ? arena.wait_seconds_left : '🎮'}
+                </div>
+                {waitingPlayers && <div className="text-lg font-bold">soniya</div>}
+                {waitingPlayers && (
+                  <span className="absolute inset-0 rounded-full border-4 border-white/40" style={{ animation: 'vik-pulse-ring 1.5s ease-out infinite' }} />
+                )}
+              </div>
+
+              {waitingPlayers && (
+                <div className="mt-4">
+                  <div className="flex justify-between text-[11px] font-bold mb-1.5">
+                    <span>👥 O'yinchilar</span>
+                    <span>{joinedCount}/{minPlayers}</span>
+                  </div>
+                  <div className="h-3 bg-black/40 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${progressPct}%`,
+                        background: 'linear-gradient(90deg, #fbbf24, #ec4899, #8b5cf6)',
+                        boxShadow: '0 0 15px rgba(236,72,153,0.8)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-white/90 mt-3 font-semibold">
+                {waitingPlayers
+                  ? `${minPlayers - joinedCount} ta o'quvchi kutilmoqda`
+                  : "Personaj tanlang va o'yin rejimiga ovoz bering!"}
+              </p>
             </div>
-            <p className="text-xs text-sky-100 mt-1.5 font-medium">
-              {waitingPlayers
-                ? `Kamida ${minPlayers} ta o'quvchi kirishi kutilmoqda (${joinedCount}/${minPlayers})`
-                : "Personaj tanlang va o'yin rejimiga ovoz bering!"}
-            </p>
           </div>
 
-          <div className="frost-card rounded-2xl p-4">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-              1️⃣ Personajni tanlang
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 shadow-2xl vik-pop">
+            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 mb-3 flex items-center gap-1.5">
+              <Star size={14} /> 1️⃣ Personajni tanlang
             </h2>
             <div className="grid grid-cols-4 gap-2">
-              {CHARACTERS.map((c) => (
-                <button
-                  key={c.emoji}
-                  type="button"
-                  onClick={() => updateLobbyChoice(c.emoji, vote)}
-                  className={`p-2.5 rounded-xl border text-center transition ${
-                    avatar === c.emoji
-                      ? 'bg-sky-100 border-sky-500 scale-105 shadow anim-pop'
-                      : 'bg-white border-slate-200 hover:bg-sky-50'
-                  }`}
-                >
-                  <div className="text-2xl">{c.emoji}</div>
-                  <div className="text-[10px] font-bold text-slate-700 mt-0.5">
-                    {c.name}
-                  </div>
-                </button>
-              ))}
+              {CHARACTERS.map((c) => {
+                const active = avatar === c.emoji;
+                return (
+                  <button
+                    key={c.emoji}
+                    type="button"
+                    onClick={() => updateLobbyChoice(c.emoji, vote)}
+                    className={`relative p-2.5 rounded-2xl text-center transition-all ${active ? 'scale-105 shadow-lg' : 'hover:scale-105'}`}
+                    style={{
+                      background: active
+                        ? 'linear-gradient(135deg, #a855f7, #ec4899)'
+                        : 'linear-gradient(135deg, #f1f5f9, #e2e8f0)',
+                      boxShadow: active ? '0 8px 24px rgba(236,72,153,0.5)' : '0 2px 8px rgba(0,0,0,0.05)',
+                    }}
+                  >
+                    <div className="text-3xl">{c.emoji}</div>
+                    <div className={`text-[10px] font-black mt-1 ${active ? 'text-white' : 'text-slate-700'}`}>
+                      {c.name}
+                    </div>
+                    {active && (
+                      <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-yellow-400 flex items-center justify-center text-[10px] font-black shadow">✓</div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="frost-card rounded-2xl p-4">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-              2️⃣ Qaysi o'yinni o'ynaymiz? (Ovoz bering)
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 shadow-2xl vik-pop">
+            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 mb-3 flex items-center gap-1.5">
+              <Zap size={14} /> 2️⃣ O'yin rejimi (ovoz bering)
             </h2>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {GAME_MODES.map((m) => {
                 const count = arena.votes?.[m.id] || 0;
                 const active = vote === m.id;
@@ -551,22 +700,25 @@ export default function ViktorinaApp() {
                     key={m.id}
                     type="button"
                     onClick={() => updateLobbyChoice(avatar, m.id)}
-                    className={`w-full p-3 rounded-xl border text-left transition flex items-center justify-between gap-3 ${
-                      active
-                        ? 'bg-sky-50 border-sky-500 shadow-sm'
-                        : 'bg-white border-slate-200 hover:bg-slate-50'
-                    }`}
+                    className={`w-full p-3 rounded-2xl text-left transition-all flex items-center justify-between gap-3 relative overflow-hidden ${active ? 'scale-[1.02] shadow-lg' : 'hover:scale-[1.01]'}`}
+                    style={{
+                      background: active
+                        ? `linear-gradient(135deg, ${m.accent}, ${m.accent}dd)`
+                        : 'linear-gradient(135deg, #f8fafc, #e2e8f0)',
+                      boxShadow: active ? `0 8px 28px ${m.accent}80` : '0 2px 8px rgba(0,0,0,0.06)',
+                    }}
                   >
-                    <div className="flex items-start gap-2.5">
-                      <span className="text-2xl">{m.icon}</span>
+                    <div className="flex items-start gap-3">
+                      <span className="text-3xl drop-shadow">{m.icon}</span>
                       <div>
-                        <p className="text-sm font-bold text-slate-800">{m.title}</p>
-                        <p className="text-[11px] text-slate-500 leading-snug">
-                          {m.desc}
-                        </p>
+                        <p className={`text-sm font-black ${active ? 'text-white' : 'text-slate-800'}`}>{m.title}</p>
+                        <p className={`text-[11px] leading-snug ${active ? 'text-white/90' : 'text-slate-500'}`}>{m.desc}</p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold shrink-0">
+                    <span
+                      className={`px-2.5 py-1.5 rounded-full text-[11px] font-black shrink-0 ${active ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}
+                      style={{ boxShadow: active ? `0 0 12px ${m.accent}` : 'none' }}
+                    >
                       {count} ovoz
                     </span>
                   </button>
@@ -575,39 +727,42 @@ export default function ViktorinaApp() {
             </div>
           </div>
 
-          <div className="frost-card rounded-2xl p-4">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
-              <Users size={14} /> Arenadagi o'yinchilar ({joinedCount})
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 shadow-2xl vik-pop">
+            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 mb-3 flex items-center gap-1.5">
+              <Users size={14} /> Arenada ({joinedCount})
             </h2>
             <div className="flex flex-wrap gap-2">
               {(arena.lobby_players || []).map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-sky-200 text-xs font-semibold text-slate-800 anim-pop"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white vik-pop"
+                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', boxShadow: '0 4px 12px rgba(139,92,246,0.4)' }}
                 >
-                  <span>{p.avatar}</span>
+                  <span className="text-base">{p.avatar}</span>
                   <span>{p.name}</span>
                 </span>
               ))}
             </div>
           </div>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== ACTION ===================== */
   if (stage === 'action' && actionData) {
     return (
-      <div className="min-h-screen winter-aurora flex items-center justify-center p-4 select-none">
-        <div className="frost-card rounded-2xl p-6 max-w-md w-full text-center anim-pop">
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen flex items-center justify-center p-4"
+        style={{ background: actionData.action_required === 'chest'
+          ? 'linear-gradient(135deg, #78350f 0%, #b45309 40%, #f59e0b 100%)'
+          : 'linear-gradient(135deg, #064e3b 0%, #065f46 40%, #10b981 100%)' }}>
+        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-6 max-w-md w-full text-center vik-pop shadow-2xl">
           {actionData.action_required === 'chest' ? (
             <>
-              <div className="text-4xl mb-2 animate-float-slow">🪙</div>
-              <h2 className="text-xl font-extrabold text-slate-800 mb-1">
-                To'g'ri javob! Sandiq tanlang!
-              </h2>
-              <p className="text-xs text-slate-500 mb-5">
-                Sandiq ichida oltin, ×1.5 kuchaytirish yoki o'g'irlash yashiringan!
+              <div className="text-6xl mb-3 vik-bounce">🪙</div>
+              <h2 className="text-2xl font-black vik-rainbow-text mb-1">Sandiq tanlang!</h2>
+              <p className="text-xs text-slate-500 mb-5 font-semibold">
+                Ichida <b className="text-amber-600">oltin</b>, <b className="text-purple-600">×1.5</b> yoki <b className="text-red-600">o'g'irlash</b>!
               </p>
               <div className="grid grid-cols-3 gap-3">
                 {[0, 1, 2].map((i) => (
@@ -615,9 +770,10 @@ export default function ViktorinaApp() {
                     key={i}
                     disabled={busy}
                     onClick={() => handleAction(i)}
-                    className="p-4 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-extrabold shadow-lg hover:scale-105 active:scale-95 transition"
+                    className="relative p-4 rounded-2xl font-black shadow-xl transition-all hover:scale-110 active:scale-90 vik-shine-overlay overflow-hidden"
+                    style={{ background: 'linear-gradient(180deg, #fde047, #f59e0b, #d97706)', color: '#451a03' }}
                   >
-                    <div className="text-4xl mb-1">🧰</div>
+                    <div className="text-5xl mb-1 vik-float" style={{ animationDelay: `${i * 0.2}s` }}>🧰</div>
                     <div className="text-xs">{i + 1}-sandiq</div>
                   </button>
                 ))}
@@ -625,12 +781,12 @@ export default function ViktorinaApp() {
             </>
           ) : (
             <>
-              <Swords size={40} className="mx-auto text-emerald-600 mb-2" />
-              <h2 className="text-xl font-extrabold text-slate-800 mb-1">
-                Kiber-Hujum! Nishonni tanlang 💻
-              </h2>
-              <p className="text-xs text-slate-500 mb-4">
-                Sinfdoshingiz ballining 22% ini tortib oling:
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500 flex items-center justify-center mb-3 vik-glow">
+                <Swords size={36} className="text-white" />
+              </div>
+              <h2 className="text-2xl font-black text-emerald-700 mb-1">Kiber-Hujum! 💻</h2>
+              <p className="text-xs text-slate-500 mb-4 font-semibold">
+                Nishon tanlang — <b>22%</b> ballini tortib oling
               </p>
               <div className="space-y-2 text-left">
                 {(actionData.targets || []).map((t) => (
@@ -638,18 +794,23 @@ export default function ViktorinaApp() {
                     key={t.id}
                     disabled={busy}
                     onClick={() => handleAction(t.id)}
-                    className="w-full p-3 rounded-xl bg-slate-900 text-emerald-400 hover:bg-slate-800 flex items-center justify-between font-bold text-sm transition"
+                    className="w-full p-3 rounded-xl text-white hover:scale-[1.02] transition flex items-center justify-between font-bold text-sm shadow-md"
+                    style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)' }}
                   >
-                    <span>
-                      {t.avatar} {t.name}
+                    <span className="flex items-center gap-2">
+                      <span className="text-xl">{t.avatar}</span>
+                      <span>{t.name}</span>
                     </span>
-                    <span>{t.score} ball → Hack ⚡</span>
+                    <span className="text-emerald-400 flex items-center gap-1">
+                      {t.score} <Zap size={14} /> Hack
+                    </span>
                   </button>
                 ))}
                 <button
                   disabled={busy}
                   onClick={() => handleAction('safe')}
-                  className="w-full p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 font-bold text-sm"
+                  className="w-full p-3 rounded-xl text-white font-black text-sm shadow-md hover:scale-[1.02] transition"
+                  style={{ background: 'linear-gradient(135deg, #06b6d4, #0ea5e9)' }}
                 >
                   🛡️ Xavfsiz server (+80 ball)
                 </button>
@@ -657,211 +818,263 @@ export default function ViktorinaApp() {
             </>
           )}
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== FEEDBACK ===================== */
   if (stage === 'feedback' && feedback) {
+    const correct = feedback.is_correct;
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 select-none">
-        <div className="frost-card rounded-2xl p-6 max-w-md w-full text-center anim-pop">
-          <div className="text-5xl mb-3">{feedback.is_correct ? '🎉' : '❌'}</div>
-          <h2 className="text-xl font-extrabold text-slate-800">
-            {feedback.customMessage ||
-              (feedback.is_correct ? "To'g'ri javob!" : "Noto'g'ri!")}
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen flex items-center justify-center p-4"
+        style={{ background: correct
+          ? 'linear-gradient(135deg, #064e3b 0%, #059669 50%, #10b981 100%)'
+          : 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #ef4444 100%)' }}>
+        {correct && <Confetti count={40} />}
+        <div className={`bg-white/95 backdrop-blur-xl rounded-3xl p-6 max-w-md w-full text-center shadow-2xl ${correct ? 'vik-pop' : 'vik-shake'}`}>
+          <div className="text-7xl mb-3" style={{ animation: correct ? 'vik-bounce 1s ease-in-out infinite' : 'vik-wiggle 0.6s ease-in-out' }}>
+            {correct ? '🎉' : '❌'}
+          </div>
+          <h2 className="text-2xl font-black mb-1" style={{ color: correct ? '#059669' : '#dc2626' }}>
+            {feedback.customMessage || (correct ? "To'g'ri javob!" : "Noto'g'ri!")}
           </h2>
-          <p className="text-2xl font-black text-sky-600 mt-2">
-            Jami: {feedback.score} ball
-          </p>
-          <p className="text-xs text-slate-600 bg-sky-50 border border-sky-100 rounded-xl p-3 mt-4">
-            💡 {feedback.explain}
-          </p>
+          <div className="my-4">
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Jami ball</div>
+            <div className="text-5xl font-black vik-rainbow-text">{feedback.score}</div>
+          </div>
+          <div className="bg-gradient-to-br from-sky-50 to-purple-50 border-2 border-sky-100 rounded-2xl p-3 text-left">
+            <div className="text-[10px] font-black text-sky-600 uppercase mb-1 flex items-center gap-1">
+              <Sparkles size={11} /> Izoh
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">{feedback.explain}</p>
+          </div>
           <button
             onClick={goNextQuestion}
-            className="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm shadow-lg"
+            className="mt-5 w-full py-3.5 rounded-2xl text-white font-black text-base shadow-xl transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2"
+            style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', boxShadow: '0 8px 28px rgba(236,72,153,0.5)' }}
           >
-            {feedback.finished
-              ? "🏆 Natijalar Podiumini ko'rish"
-              : 'Keyingi savol →'}
+            {feedback.finished ? <><Trophy size={18} /> Natijalar</> : <>Keyingi savol <ChevronRight size={18} /></>}
           </button>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== PODIUM ===================== */
   if (stage === 'podium' && arena) {
     const lb = arena.leaderboard || [];
     const medals = ['🥇', '🥈', '🥉'];
-    return (
-      <div className="min-h-screen p-4 pb-10">
-        <div className="max-w-md mx-auto space-y-4">
-          <div className="winter-aurora rounded-2xl p-6 text-white text-center shadow-xl anim-pop">
-            <Trophy
-              size={42}
-              className="mx-auto text-amber-300 mb-2 animate-float-slow"
-            />
-            <h1 className="text-2xl font-extrabold">Viktorina Yakuni!</h1>
-            <p className="text-xs text-sky-100 mt-1">{arena.mode_label}</p>
+    const podiumOrder = [1, 0, 2];
+    const podiumHeights = ['h-32', 'h-44', 'h-24'];
+    const podiumBgs = [
+      'linear-gradient(180deg, #cbd5e1, #94a3b8)',
+      'linear-gradient(180deg, #fde047, #f59e0b)',
+      'linear-gradient(180deg, #fdba74, #ea580c)',
+    ];
 
-            {lb.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 mt-5 items-end">
-                {[1, 0, 2].map((pos) => {
-                  const p = lb[pos];
-                  if (!p) return <div key={pos} />;
-                  const h =
-                    pos === 0
-                      ? 'h-28 bg-amber-400/30 border-amber-300'
-                      : pos === 1
-                      ? 'h-24 bg-white/20 border-white/40'
-                      : 'h-20 bg-orange-400/20 border-orange-300';
-                  return (
-                    <div
-                      key={p.id}
-                      className={`rounded-t-xl border p-2 flex flex-col justify-end ${h}`}
-                    >
-                      <div className="text-2xl">{medals[pos]}</div>
-                      <div className="text-xl">{p.avatar}</div>
-                      <div className="text-[11px] font-bold truncate">{p.name}</div>
-                      <div className="text-xs font-extrabold text-amber-200">
-                        {p.score}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+    return (
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen pb-10 overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #4c1d95 100%)' }}>
+        <Confetti count={70} />
+        <div className="max-w-md mx-auto px-4 pt-14 space-y-4 relative z-10">
+          <div className="text-center vik-crown-pop mb-2">
+            <Crown size={56} className="mx-auto text-yellow-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.9)]" />
+            <h1 className="text-3xl font-black vik-rainbow-text mt-2">Viktorina Yakuni!</h1>
+            <p className="text-xs text-purple-200 font-bold mt-1">{arena.mode_label}</p>
           </div>
 
-          <div className="frost-card rounded-2xl p-4 space-y-2">
-            <h2 className="text-xs font-extrabold uppercase text-slate-500">
-              Barcha o'rinlar
+          {lb.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 items-end mb-2">
+              {podiumOrder.map((pos, idx) => {
+                const p = lb[pos];
+                if (!p) return <div key={pos} />;
+                const hClass = podiumHeights[idx];
+                return (
+                  <div key={p.id} className="vik-rise flex flex-col items-center" style={{ animationDelay: `${idx * 0.15}s` }}>
+                    <div className="text-3xl mb-1" style={{ animation: pos === 0 ? 'vik-bounce 1.4s ease-in-out infinite' : 'none' }}>
+                      {p.avatar}
+                    </div>
+                    <div className="text-[11px] font-black text-white text-center truncate w-full px-1 drop-shadow">{p.name}</div>
+                    <div className="text-xs font-black text-yellow-300 mb-1">{p.score}</div>
+                    <div className={`w-full ${hClass} rounded-t-2xl flex flex-col items-center justify-start pt-2 relative`}
+                      style={{ background: podiumBgs[idx], boxShadow: `0 0 30px ${pos === 0 ? '#f59e0b' : pos === 1 ? '#94a3b8' : '#ea580c'}70` }}>
+                      <div className="text-3xl">{medals[pos]}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-4 space-y-2 shadow-2xl vik-pop">
+            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 mb-2 flex items-center gap-1.5">
+              <TrendingUp size={14} /> Barcha o'rinlar
             </h2>
             {lb.map((p, idx) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-sky-100"
-              >
+              <div key={p.id} className="flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-slate-50 to-purple-50 border border-purple-100">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-6 text-center font-bold">
-                    {medals[idx] || `${idx + 1}.`}
-                  </span>
-                  <span className="text-xl">{p.avatar}</span>
+                  <span className="w-7 text-center font-black text-lg">{medals[idx] || `${idx + 1}.`}</span>
+                  <span className="text-2xl">{p.avatar}</span>
                   <div>
-                    <p className="text-sm font-bold text-slate-800">{p.name}</p>
-                    <p className="text-[11px] text-slate-400">
-                      {p.correctCount}/{arena.total_questions} to'g'ri ·{' '}
-                      {p.finished ? 'Tugatdi ✅' : `${p.qIndex}-savolda`}
+                    <p className="text-sm font-black text-slate-800">{p.name}</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">
+                      {p.correctCount}/{arena.total_questions} to'g'ri · {p.finished ? '✅' : `${p.qIndex}-savolda`}
                     </p>
                   </div>
                 </div>
-                <span className="font-extrabold text-sky-700">{p.score} ball</span>
+                <span className="font-black text-purple-700">{p.score}</span>
               </div>
             ))}
           </div>
+
+          {/* ✅ YANGI: Yangi o'yin tugmasi */}
+          <button
+            onClick={startNewGame}
+            className="w-full py-4 rounded-2xl text-white font-black text-base shadow-xl transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 vik-glow"
+            style={{
+              background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+              boxShadow: '0 8px 28px rgba(236,72,153,0.6)',
+            }}
+          >
+            <Sparkles size={18} /> Yangi o'yin boshlash
+          </button>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  /* ===================== PLAYING ===================== */
   const q = arena?.question;
   if (!q) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen flex items-center justify-center p-6" style={{ background: 'linear-gradient(135deg, #1e1b4b, #4c1d95)' }}>
+        <div className="relative w-20 h-20">
+          <div className="absolute inset-0 border-4 border-white/20 rounded-full" />
+          <div className="absolute inset-0 border-4 border-transparent border-t-pink-400 border-r-yellow-400 rounded-full animate-spin" />
+        </div>
+      </Screen>
     );
   }
 
   const labels = ['A', 'B', 'C', 'D'];
   const watermark = `${arena.me?.name || '9-A'} • ${new Date().toLocaleTimeString('uz-UZ')}`;
+  const maxSec = arena.per_question_sec || 30;
+  const timerPct = Math.max(0, qTimeLeft / maxSec);
+  const circumference = 2 * Math.PI * 16;
+  const urgent = qTimeLeft <= 7;
 
   return (
-    <div
-      className="min-h-screen p-4 pb-8 select-none"
-      style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
-    >
-      <div className="max-w-md mx-auto space-y-3.5">
-        <div className="bg-slate-900 text-white rounded-2xl px-4 py-3 flex items-center justify-between shadow">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{arena.me?.avatar || '🐺'}</span>
-            <div>
-              <p className="text-xs font-extrabold">{arena.me?.score || 0} ball</p>
-              <p className="text-[10px] text-sky-300">
-                {q.index + 1}/{arena.total_questions} · {arena.mode_label}
-              </p>
+    <Screen muted={muted} toggleMute={toggleMute} className="min-h-screen pb-8" style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%)', WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}>
+      <div className="max-w-md mx-auto px-4 pt-14 space-y-3">
+        <div className="rounded-2xl p-3 shadow-2xl relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)' }}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl">
+                {arena.me?.avatar || '🐺'}
+              </div>
+              <div>
+                <div className="text-white font-black text-sm flex items-center gap-1">
+                  <Star size={12} className="text-yellow-300" /> {arena.me?.score || 0}
+                </div>
+                <div className="text-[10px] text-white/80 font-bold">
+                  {q.index + 1}/{arena.total_questions} · {arena.mode_label}
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            {(arena.me?.streak || 0) >= 2 && (
-              <span className="inline-flex items-center gap-0.5 text-xs font-bold px-2 py-1 rounded-lg bg-orange-500/20 text-orange-300">
-                <Flame size={13} /> {arena.me.streak}x
-              </span>
-            )}
-            <span
-              className={`inline-flex items-center gap-1 text-sm font-extrabold px-2.5 py-1 rounded-lg ${
-                qTimeLeft <= 7 ? 'bg-red-600 animate-pulse' : 'bg-sky-600'
-              }`}
-            >
-              <Clock size={14} /> {qTimeLeft}s
-            </span>
+            <div className="flex items-center gap-2">
+              {(arena.me?.streak || 0) >= 2 && (
+                <div className="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-orange-500 shadow-lg" style={{ boxShadow: '0 0 16px rgba(249,115,22,0.8)' }}>
+                  <Flame size={14} className="text-white vik-wiggle" />
+                  <span className="text-xs font-black text-white">{arena.me.streak}x</span>
+                </div>
+              )}
+              <div className="relative w-14 h-14">
+                <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                  <circle cx="18" cy="18" r="16" fill="rgba(0,0,0,0.3)" stroke="none" />
+                  <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="3" />
+                  <circle
+                    cx="18" cy="18" r="16" fill="none"
+                    stroke={urgent ? '#fca5a5' : '#67e8f9'}
+                    strokeWidth="3.5" strokeLinecap="round"
+                    strokeDasharray={`${timerPct * circumference} ${circumference}`}
+                    style={{ transition: 'stroke-dasharray 1s linear', filter: `drop-shadow(0 0 6px ${urgent ? '#fca5a5' : '#67e8f9'})` }}
+                  />
+                </svg>
+                <div className={`absolute inset-0 flex items-center justify-center text-base font-black ${urgent ? 'text-red-200' : 'text-white'}`} style={{ animation: urgent ? 'vik-wiggle 0.5s ease-in-out infinite' : 'none' }}>
+                  {qTimeLeft}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="text-[11px] font-bold text-sky-800 px-1 flex items-center justify-between">
-          <span>{q.subject}</span>
-          <span className="inline-flex items-center gap-1 text-amber-700">
-            <Sparkles size={12} /> Chiqish taqiqlangan
+        <div className="flex items-center justify-between text-[10px] font-black px-2">
+          <span className="text-purple-300 uppercase tracking-widest">{q.subject}</span>
+          <span className="text-amber-300 flex items-center gap-1">
+            <Sparkles size={11} /> Himoyalangan
           </span>
         </div>
 
-        <div className="frost-card rounded-2xl p-3">
+        <div className="rounded-2xl p-3 shadow-2xl relative" style={{ background: 'linear-gradient(135deg, #ffffff, #f5f3ff)', boxShadow: '0 8px 32px rgba(139,92,246,0.3)' }}>
           <ProtectedCanvasText
             text={q.q}
             watermark={watermark}
             fontSize={16}
             fontWeight="700"
             color="#0f172a"
-            bgColor="#f8fafc"
+            bgColor="#ffffff"
             drawNoise
           />
         </div>
 
         <div className="space-y-2.5">
-          {q.options.map((opt, idx) => (
-            <button
-              key={idx}
-              type="button"
-              disabled={busy}
-              onClick={() => sendAnswer(idx)}
-              className="w-full text-left bg-white hover:bg-sky-50 active:scale-[0.99] border border-sky-200 rounded-2xl p-2 shadow-sm transition flex items-center gap-2"
-            >
-              <span className="w-8 h-8 rounded-xl bg-sky-100 text-sky-800 font-extrabold text-sm flex items-center justify-center shrink-0">
-                {labels[idx]}
-              </span>
-              <div className="flex-1 min-w-0">
-                <ProtectedCanvasText
-                  text={opt}
-                  fontSize={14}
-                  fontWeight="600"
-                  color="#1e293b"
-                  bgColor="#ffffff"
-                />
-              </div>
-            </button>
-          ))}
+          {q.options.map((opt, idx) => {
+            const gradientSets = [
+              'linear-gradient(135deg, #8b5cf6, #a855f7)',
+              'linear-gradient(135deg, #ec4899, #f472b6)',
+              'linear-gradient(135deg, #06b6d4, #22d3ee)',
+              'linear-gradient(135deg, #f59e0b, #fbbf24)',
+            ];
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={busy}
+                onClick={() => sendAnswer(idx)}
+                className="w-full text-left bg-white hover:bg-purple-50 active:scale-[0.98] rounded-2xl p-2.5 shadow-lg transition-all flex items-center gap-2.5 hover:shadow-xl hover:-translate-y-0.5"
+                style={{ border: '2px solid transparent', backgroundImage: 'linear-gradient(white, white), ' + gradientSets[idx], backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' }}
+              >
+                <span
+                  className="w-10 h-10 rounded-xl text-white font-black text-lg flex items-center justify-center shrink-0 shadow-md"
+                  style={{ background: gradientSets[idx] }}
+                >
+                  {labels[idx]}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <ProtectedCanvasText
+                    text={opt}
+                    fontSize={14}
+                    fontWeight="600"
+                    color="#1e293b"
+                    bgColor="#ffffff"
+                  />
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {(arena.events || []).length > 0 && (
-          <div className="bg-slate-900/90 text-sky-200 rounded-xl p-2.5 text-[11px] space-y-1">
+          <div className="rounded-xl p-2.5 text-[11px] space-y-1 font-semibold" style={{ background: 'linear-gradient(135deg, #1e293b, #334155)', color: '#67e8f9' }}>
             {arena.events.slice(-2).map((ev, idx) => (
-              <div key={idx} className="truncate">
-                {ev}
+              <div key={idx} className="truncate flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" style={{ boxShadow: '0 0 6px #22d3ee' }} />
+                <span className="truncate">{ev}</span>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </Screen>
   );
 }
