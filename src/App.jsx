@@ -98,7 +98,7 @@ export default function App() {
   return (
     <>
       <Snowfall enabled={snowEnabled && !isMiniApp} />
-<Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
