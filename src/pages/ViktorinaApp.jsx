@@ -30,21 +30,18 @@ const GAME_MODES = [
     icon: '🪙',
     title: 'Oltin Xazina',
     desc: "To'g'ri javobdan keyin 3 ta sandiqdan birini oching: oltin, ×1.5 yoki o'g'irlash!",
-    color: 'from-amber-400 to-orange-500',
   },
   {
     id: 'hack',
     icon: '💻',
     title: 'Kiber-Hujum',
     desc: "Sinfdoshingiz ballining 22% ini Hack qilib tortib oling yoki xavfsiz ball yig'ing!",
-    color: 'from-emerald-400 to-cyan-600',
   },
   {
     id: 'blizzard',
     icon: '❄️',
     title: "Qor Bo'roni",
     desc: "Ketma-ket to'g'ri javoblar (🔥 Combo ×2.25) va tezkorlik poygasi!",
-    color: 'from-sky-400 to-indigo-600',
   },
 ];
 
@@ -145,7 +142,7 @@ export default function ViktorinaApp() {
   const [initData, setInitData] = useState('');
   const [roomId, setRoomId] = useState('');
   const [arena, setArena] = useState(null);
-  const [stage, setStage] = useState('loading'); // loading | outside | lobby | playing | action | feedback | podium | violation
+  const [stage, setStage] = useState('loading');
   const [avatar, setAvatar] = useState('🐺');
   const [vote, setVote] = useState('gold');
   const [errMsg, setErrMsg] = useState('');
@@ -169,39 +166,39 @@ export default function ViktorinaApp() {
     roomRef.current = roomId;
   }, [roomId]);
 
-  const fetchState = useCallback(
-    async (dataStr, rId) => {
-      const res = await fetch(
-        `${API_URL}/api/viktorina/state?room_id=${encodeURIComponent(rId || '')}`,
-        { headers: { 'X-Telegram-Init-Data': dataStr } }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Xatolik');
-      setArena(data);
-      setRoomId(data.room_id);
+  const fetchState = useCallback(async (dataStr, rId) => {
+    const res = await fetch(
+      `${API_URL}/api/viktorina/state?room_id=${encodeURIComponent(rId || '')}`,
+      { headers: { 'X-Telegram-Init-Data': dataStr } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Xatolik');
+    setArena(data);
+    setRoomId(data.room_id);
 
-      if (data.me?.violated) {
-        setStage('violation');
-        return data;
-      }
-      if (data.me?.finished && stageRef.current !== 'action' && stageRef.current !== 'feedback') {
-        setStage('podium');
-        return data;
-      }
-      if (data.status === 'lobby') {
-        setStage('lobby');
-      } else if (
-        data.status === 'playing' &&
-        !['action', 'feedback', 'podium', 'violation'].includes(stageRef.current)
-      ) {
-        setStage('playing');
-      }
+    if (data.me?.violated) {
+      setStage('violation');
       return data;
-    },
-    []
-  );
+    }
+    if (
+      data.me?.finished &&
+      stageRef.current !== 'action' &&
+      stageRef.current !== 'feedback'
+    ) {
+      setStage('podium');
+      return data;
+    }
+    if (data.status === 'lobby') {
+      setStage('lobby');
+    } else if (
+      data.status === 'playing' &&
+      !['action', 'feedback', 'podium', 'violation'].includes(stageRef.current)
+    ) {
+      setStage('playing');
+    }
+    return data;
+  }, []);
 
-  // Boshlash va Lobbyga qo'shilish
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (!tg || !tg.initData) {
@@ -231,12 +228,11 @@ export default function ViktorinaApp() {
         return fetchState(tg.initData, d.room_id);
       })
       .catch((err) => {
-        setErrMsg(err.message || 'Kirib bo‘lmadi');
+        setErrMsg(err.message || "Kirib bo'lmadi");
         setStage('outside');
       });
   }, [fetchState]);
 
-  // Lobby va Podium holatini jonli yangilash
   useEffect(() => {
     if (!initData || !roomId) return;
     if (stage !== 'lobby' && stage !== 'podium') return;
@@ -248,7 +244,6 @@ export default function ViktorinaApp() {
     return () => clearInterval(id);
   }, [initData, roomId, stage, fetchState]);
 
-  // Anti-cheat nazorati (playing, action, feedback paytida)
   const triggerViolation = useCallback(
     async (reason) => {
       if (!['playing', 'action', 'feedback'].includes(stageRef.current)) return;
@@ -281,7 +276,7 @@ export default function ViktorinaApp() {
       return false;
     };
     const onVis = () => {
-      if (document.hidden) triggerViolation("Ilovadan chiqish aniqlandi");
+      if (document.hidden) triggerViolation('Ilovadan chiqish aniqlandi');
     };
     const onBlur = () => {
       triggerViolation("Ekran fokusi yo'qoldi (boshqa ilova / AI ochildi)");
@@ -307,7 +302,7 @@ export default function ViktorinaApp() {
     };
 
     const tg = window.Telegram?.WebApp;
-    const onDeact = () => triggerViolation("Telegram oynasi faolsizlantirildi");
+    const onDeact = () => triggerViolation('Telegram oynasi faolsizlantirildi');
 
     document.addEventListener('copy', block);
     document.addEventListener('cut', block);
@@ -372,7 +367,6 @@ export default function ViktorinaApp() {
     [busy, arena, initData, roomId]
   );
 
-  // Savol taymeri (30 soniya)
   useEffect(() => {
     if (stage !== 'playing' || !arena?.question) return;
     qStartRef.current = Date.now();
@@ -453,15 +447,14 @@ export default function ViktorinaApp() {
     }
   };
 
-  // ============================================================
-  // EKRANLAR
-  // ============================================================
   if (stage === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-bold text-slate-600">⚡ Viktorina Arenaga kirilmoqda...</p>
+          <p className="text-sm font-bold text-slate-600">
+            ⚡ Viktorina Arenaga kirilmoqda...
+          </p>
         </div>
       </div>
     );
@@ -498,8 +491,11 @@ export default function ViktorinaApp() {
     );
   }
 
-  // 30 SONIYA KUTISH XONASI (LOBBY)
   if (stage === 'lobby' && arena) {
+    const joinedCount = arena.lobby_players?.length || 0;
+    const minPlayers = arena.min_players || 5;
+    const waitingPlayers = joinedCount < minPlayers;
+
     return (
       <div className="min-h-screen p-4 pb-10">
         <div className="max-w-md mx-auto space-y-4">
@@ -510,12 +506,13 @@ export default function ViktorinaApp() {
             <div className="text-5xl font-black tracking-tight">
               {arena.wait_seconds_left}s
             </div>
-            <p className="text-xs text-sky-100 mt-1">
-              Personajingizni tanlang va o'yin rejimiga ovoz bering!
+            <p className="text-xs text-sky-100 mt-1.5 font-medium">
+              {waitingPlayers
+                ? `Kamida ${minPlayers} ta o'quvchi kirishi kutilmoqda (${joinedCount}/${minPlayers})`
+                : "Personaj tanlang va o'yin rejimiga ovoz bering!"}
             </p>
           </div>
 
-          {/* 8 ta Personaj */}
           <div className="frost-card rounded-2xl p-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
               1️⃣ Personajni tanlang
@@ -533,13 +530,14 @@ export default function ViktorinaApp() {
                   }`}
                 >
                   <div className="text-2xl">{c.emoji}</div>
-                  <div className="text-[10px] font-bold text-slate-700 mt-0.5">{c.name}</div>
+                  <div className="text-[10px] font-bold text-slate-700 mt-0.5">
+                    {c.name}
+                  </div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* 3 ta Blooket O'yin rejimiga ovoz berish */}
           <div className="frost-card rounded-2xl p-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
               2️⃣ Qaysi o'yinni o'ynaymiz? (Ovoz bering)
@@ -563,7 +561,9 @@ export default function ViktorinaApp() {
                       <span className="text-2xl">{m.icon}</span>
                       <div>
                         <p className="text-sm font-bold text-slate-800">{m.title}</p>
-                        <p className="text-[11px] text-slate-500 leading-snug">{m.desc}</p>
+                        <p className="text-[11px] text-slate-500 leading-snug">
+                          {m.desc}
+                        </p>
                       </div>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold shrink-0">
@@ -575,10 +575,9 @@ export default function ViktorinaApp() {
             </div>
           </div>
 
-          {/* Xonadagi o'quvchilar */}
           <div className="frost-card rounded-2xl p-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
-              <Users size={14} /> Arenadagi o'yinchilar ({arena.lobby_players?.length || 0})
+              <Users size={14} /> Arenadagi o'yinchilar ({joinedCount})
             </h2>
             <div className="flex flex-wrap gap-2">
               {(arena.lobby_players || []).map((p) => (
@@ -597,7 +596,6 @@ export default function ViktorinaApp() {
     );
   }
 
-  // BLOOKET ACTION: OLTIN SANDIQ YOKI KIBER-HUJUM
   if (stage === 'action' && actionData) {
     return (
       <div className="min-h-screen winter-aurora flex items-center justify-center p-4 select-none">
@@ -642,7 +640,9 @@ export default function ViktorinaApp() {
                     onClick={() => handleAction(t.id)}
                     className="w-full p-3 rounded-xl bg-slate-900 text-emerald-400 hover:bg-slate-800 flex items-center justify-between font-bold text-sm transition"
                   >
-                    <span>{t.avatar} {t.name}</span>
+                    <span>
+                      {t.avatar} {t.name}
+                    </span>
                     <span>{t.score} ball → Hack ⚡</span>
                   </button>
                 ))}
@@ -661,14 +661,14 @@ export default function ViktorinaApp() {
     );
   }
 
-  // JAVOB NATIJASI (FEEDBACK)
   if (stage === 'feedback' && feedback) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 select-none">
         <div className="frost-card rounded-2xl p-6 max-w-md w-full text-center anim-pop">
           <div className="text-5xl mb-3">{feedback.is_correct ? '🎉' : '❌'}</div>
           <h2 className="text-xl font-extrabold text-slate-800">
-            {feedback.customMessage || (feedback.is_correct ? "To'g'ri javob!" : "Noto'g'ri!")}
+            {feedback.customMessage ||
+              (feedback.is_correct ? "To'g'ri javob!" : "Noto'g'ri!")}
           </h2>
           <p className="text-2xl font-black text-sky-600 mt-2">
             Jami: {feedback.score} ball
@@ -680,14 +680,15 @@ export default function ViktorinaApp() {
             onClick={goNextQuestion}
             className="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm shadow-lg"
           >
-            {feedback.finished ? '🏆 Natijalar Podiumini ko‘rish' : 'Keyingi savol →'}
+            {feedback.finished
+              ? "🏆 Natijalar Podiumini ko'rish"
+              : 'Keyingi savol →'}
           </button>
         </div>
       </div>
     );
   }
 
-  // YAKUNIY CHIROYLI PODIUM (GOLD / SILVER / BRONZE)
   if (stage === 'podium' && arena) {
     const lb = arena.leaderboard || [];
     const medals = ['🥇', '🥈', '🥉'];
@@ -695,7 +696,10 @@ export default function ViktorinaApp() {
       <div className="min-h-screen p-4 pb-10">
         <div className="max-w-md mx-auto space-y-4">
           <div className="winter-aurora rounded-2xl p-6 text-white text-center shadow-xl anim-pop">
-            <Trophy size={42} className="mx-auto text-amber-300 mb-2 animate-float-slow" />
+            <Trophy
+              size={42}
+              className="mx-auto text-amber-300 mb-2 animate-float-slow"
+            />
             <h1 className="text-2xl font-extrabold">Viktorina Yakuni!</h1>
             <p className="text-xs text-sky-100 mt-1">{arena.mode_label}</p>
 
@@ -704,13 +708,23 @@ export default function ViktorinaApp() {
                 {[1, 0, 2].map((pos) => {
                   const p = lb[pos];
                   if (!p) return <div key={pos} />;
-                  const h = pos === 0 ? 'h-28 bg-amber-400/30 border-amber-300' : pos === 1 ? 'h-22 bg-white/20 border-white/40' : 'h-20 bg-orange-400/20 border-orange-300';
+                  const h =
+                    pos === 0
+                      ? 'h-28 bg-amber-400/30 border-amber-300'
+                      : pos === 1
+                      ? 'h-24 bg-white/20 border-white/40'
+                      : 'h-20 bg-orange-400/20 border-orange-300';
                   return (
-                    <div key={p.id} className={`rounded-t-xl border p-2 flex flex-col justify-end ${h}`}>
+                    <div
+                      key={p.id}
+                      className={`rounded-t-xl border p-2 flex flex-col justify-end ${h}`}
+                    >
                       <div className="text-2xl">{medals[pos]}</div>
                       <div className="text-xl">{p.avatar}</div>
                       <div className="text-[11px] font-bold truncate">{p.name}</div>
-                      <div className="text-xs font-extrabold text-amber-200">{p.score}</div>
+                      <div className="text-xs font-extrabold text-amber-200">
+                        {p.score}
+                      </div>
                     </div>
                   );
                 })}
@@ -719,7 +733,9 @@ export default function ViktorinaApp() {
           </div>
 
           <div className="frost-card rounded-2xl p-4 space-y-2">
-            <h2 className="text-xs font-extrabold uppercase text-slate-500">Barcha o'rinlar</h2>
+            <h2 className="text-xs font-extrabold uppercase text-slate-500">
+              Barcha o'rinlar
+            </h2>
             {lb.map((p, idx) => (
               <div
                 key={p.id}
@@ -733,7 +749,8 @@ export default function ViktorinaApp() {
                   <div>
                     <p className="text-sm font-bold text-slate-800">{p.name}</p>
                     <p className="text-[11px] text-slate-400">
-                      {p.correctCount}/{arena.total_questions} to'g'ri · {p.finished ? 'Tugatdi ✅' : `${p.qIndex}-savolda`}
+                      {p.correctCount}/{arena.total_questions} to'g'ri ·{' '}
+                      {p.finished ? 'Tugatdi ✅' : `${p.qIndex}-savolda`}
                     </p>
                   </div>
                 </div>
@@ -746,7 +763,6 @@ export default function ViktorinaApp() {
     );
   }
 
-  // O'YIN JARAYONI (20 SAVOL · 30 SONIYA · CANVAS HIMOYASI)
   const q = arena?.question;
   if (!q) {
     return (
@@ -839,7 +855,9 @@ export default function ViktorinaApp() {
         {(arena.events || []).length > 0 && (
           <div className="bg-slate-900/90 text-sky-200 rounded-xl p-2.5 text-[11px] space-y-1">
             {arena.events.slice(-2).map((ev, idx) => (
-              <div key={idx} className="truncate">{ev}</div>
+              <div key={idx} className="truncate">
+                {ev}
+              </div>
             ))}
           </div>
         )}
