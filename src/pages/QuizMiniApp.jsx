@@ -4,9 +4,6 @@ import { usePageTitle } from '../hooks/usePageTitle';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
-/**
- * Matnni nusxalash va DOM-scrapingdan himoyalash uchun <canvas> ichiga chizadi.
- */
 function ProtectedCanvasText({
   text,
   watermark = '',
@@ -62,7 +59,6 @@ function ProtectedCanvasText({
     ctx.fillRect(0, 0, width, height);
 
     if (drawNoise) {
-      // Yengil anti-OCR chiziqlar va suv belgisi
       ctx.strokeStyle = 'rgba(14, 165, 233, 0.08)';
       ctx.lineWidth = 1;
       for (let y = 8; y < height; y += 16) {
@@ -103,17 +99,16 @@ export default function QuizMiniApp() {
   usePageTitle('Himoyalangan Test');
 
   const [initData, setInitData] = useState('');
-  const [stage, setStage] = useState('loading'); // loading | outside | menu | quiz | result | violation
+  const [stage, setStage] = useState('loading');
   const [topics, setTopics] = useState([]);
   const [bestByTopic, setBestByTopic] = useState({});
   const [studentName, setStudentName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Faol test holati
   const [session, setSession] = useState(null);
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState([]);
-  const [timeLeft, setTimeLeft] = useState(20);
+  const [timeLeft, setTimeLeft] = useState(30);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [violationReason, setViolationReason] = useState('');
@@ -130,7 +125,6 @@ export default function QuizMiniApp() {
     stageRef.current = stage;
   }, [stage]);
 
-  // Telegram WebApp ni sozlash
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (!tg || !tg.initData) {
@@ -191,9 +185,6 @@ export default function QuizMiniApp() {
     [initData]
   );
 
-  // ============================================================
-  // QAT'IY ANTI-CHEAT NAZORATI (Copy, Blur, App-switch, Split-screen)
-  // ============================================================
   useEffect(() => {
     if (stage !== 'quiz') return;
 
@@ -311,10 +302,9 @@ export default function QuizMiniApp() {
     [initData, submitting]
   );
 
-  // Savol taymeri (20 soniya)
   useEffect(() => {
     if (stage !== 'quiz' || !session) return;
-    setTimeLeft(session.per_question_sec || 20);
+    setTimeLeft(session.per_question_sec || 30);
   }, [stage, qIdx, session]);
 
   useEffect(() => {
@@ -345,7 +335,7 @@ export default function QuizMiniApp() {
         body: JSON.stringify({ topic_id: topicId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Boshlab bo‘lmadi');
+      if (!res.ok) throw new Error(data.detail || "Boshlab bo'lmadi");
 
       setSession(data);
       setQIdx(0);
@@ -368,15 +358,14 @@ export default function QuizMiniApp() {
     }
   };
 
-  // ============================================================
-  // RENDER
-  // ============================================================
   if (stage === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-600">❄️ Himoyalangan test yuklanmoqda...</p>
+          <p className="text-sm font-semibold text-slate-600">
+            ❄️ Himoyalangan test yuklanmoqda...
+          </p>
         </div>
       </div>
     );
@@ -391,7 +380,8 @@ export default function QuizMiniApp() {
             Faqat Telegram ichida ochiladi
           </h1>
           <p className="text-sm text-slate-600">
-            {errorMsg || "Testlarni ishlash uchun Telegram botdagi «📝 Testlar» tugmasi orqali kiring."}
+            {errorMsg ||
+              "Testlarni ishlash uchun Telegram botdagi «📝 Testlar» tugmasi orqali kiring."}
           </p>
         </div>
       </div>
@@ -405,10 +395,10 @@ export default function QuizMiniApp() {
           <ShieldAlert size={48} className="mx-auto text-red-400 mb-3" />
           <h1 className="text-xl font-extrabold mb-2">🚨 Nazorat buzildi!</h1>
           <p className="text-sm text-red-100 mb-4 leading-relaxed">
-            {violationReason || "Test jarayonida taqiqlangan harakat aniqlandi."}
+            {violationReason || 'Test jarayonida taqiqlangan harakat aniqlandi.'}
           </p>
           <p className="text-xs text-red-200/80 mb-5">
-            Ushbu urinish bekor qilindi va 0 ball qayd etildi.
+            Ushbu urinish bekor qilindi (0 ball) va 10 daqiqalik cheklov qo'yildi.
           </p>
           <button
             onClick={() => setStage('menu')}
@@ -448,7 +438,9 @@ export default function QuizMiniApp() {
                     : 'bg-red-50 border-red-200 text-red-900'
                 }`}
               >
-                <span className="font-bold">{d.is_correct ? '✅' : '❌'} {i + 1}-savol: </span>
+                <span className="font-bold">
+                  {d.is_correct ? '✅' : '❌'} {i + 1}-savol:{' '}
+                </span>
                 {d.explain}
               </div>
             ))}
@@ -483,7 +475,7 @@ export default function QuizMiniApp() {
             </div>
             <div
               className={`inline-flex items-center gap-1 text-sm font-extrabold px-2.5 py-1 rounded-lg ${
-                timeLeft <= 5 ? 'bg-red-600 animate-pulse' : 'bg-sky-600'
+                timeLeft <= 7 ? 'bg-red-600 animate-pulse' : 'bg-sky-600'
               }`}
             >
               <Clock size={14} /> {timeLeft}s
@@ -491,7 +483,7 @@ export default function QuizMiniApp() {
           </div>
 
           <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900 font-semibold text-center">
-            ⚠️ Ekrandan chiqish, oyna bo‘lish va AI ishlatish testni darhol bekor qiladi!
+            ⚠️ Ekrandan chiqish, oyna bo'lish va AI ishlatish testni darhol bekor qiladi!
           </div>
 
           <div className="frost-card rounded-2xl p-3">
@@ -536,7 +528,6 @@ export default function QuizMiniApp() {
     );
   }
 
-  // MENU
   const totalQuizPts = Object.values(bestByTopic).reduce(
     (acc, v) => acc + (Number(v?.points) || 0),
     0
@@ -550,13 +541,15 @@ export default function QuizMiniApp() {
             <span className="text-xs font-bold bg-white/15 px-2.5 py-1 rounded-full">
               🔒 Himoyalangan Mini App
             </span>
-            <span className="text-xs font-bold">💰 {Math.round(totalQuizPts * 10) / 10} ball</span>
+            <span className="text-xs font-bold">
+              💰 {Math.round(totalQuizPts * 10) / 10} ball
+            </span>
           </div>
           <h1 className="text-xl font-extrabold mt-3">
             Salom, {studentName || "O'quvchi"}! ❄️
           </h1>
           <p className="text-xs text-sky-100 mt-1">
-            Har bir savolga 20 soniya. Nusxa olish va ilovadan chiqish qat’iyan taqiqlanadi.
+            Har bir savolga 30 soniya. Nusxa olish va ilovadan chiqish qat'iyan taqiqlanadi.
           </p>
         </div>
 
