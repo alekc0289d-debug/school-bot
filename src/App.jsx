@@ -1,5 +1,5 @@
 import { lazy, Suspense, memo, useState, useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { ROLES } from './constants/roles';
 import Snowfall from './components/ui/Snowfall';
@@ -7,6 +7,7 @@ import Snowfall from './components/ui/Snowfall';
 const Login = lazy(() => import('./pages/auth/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Terms = lazy(() => import('./pages/Terms'));
+const QuizMiniApp = lazy(() => import('./pages/QuizMiniApp'));
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Students = lazy(() => import('./pages/admin/Students'));
@@ -77,6 +78,9 @@ const ProtectedRoute = memo(function ProtectedRoute({ children }) {
 });
 
 export default function App() {
+  const location = useLocation();
+  const isMiniApp = location.pathname.startsWith('/quiz-app');
+
   const [snowEnabled, setSnowEnabled] = useState(() => {
     try {
       return localStorage.getItem('winter_snow') !== 'off';
@@ -93,12 +97,13 @@ export default function App() {
 
   return (
     <>
-      <Snowfall enabled={snowEnabled} />
-      <Suspense fallback={<PageLoader />}>
+      <Snowfall enabled={snowEnabled && !isMiniApp} />
+<Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/terms" element={<Terms />} />
+          <Route path="/quiz-app" element={<QuizMiniApp />} />
 
           <Route
             element={
