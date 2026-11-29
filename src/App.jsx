@@ -8,6 +8,7 @@ const Login = lazy(() => import('./pages/auth/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Terms = lazy(() => import('./pages/Terms'));
 const QuizMiniApp = lazy(() => import('./pages/QuizMiniApp'));
+const ViktorinaApp = lazy(() => import('./pages/ViktorinaApp'));
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Students = lazy(() => import('./pages/admin/Students'));
@@ -79,7 +80,9 @@ const ProtectedRoute = memo(function ProtectedRoute({ children }) {
 
 export default function App() {
   const location = useLocation();
-  const isMiniApp = location.pathname.startsWith('/quiz-app');
+  const isMiniApp =
+    location.pathname.startsWith('/quiz-app') ||
+    location.pathname.startsWith('/viktorina-app');
 
   const [snowEnabled, setSnowEnabled] = useState(() => {
     try {
@@ -104,6 +107,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/quiz-app" element={<QuizMiniApp />} />
+          <Route path="/viktorina-app" element={<ViktorinaApp />} />
 
           <Route
             element={
