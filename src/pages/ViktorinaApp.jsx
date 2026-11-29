@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clock, Flame, Lock, ShieldAlert, Sparkles, Swords, Trophy, Users,
-  Volume2, VolumeX, Zap, Crown, Star, ChevronRight, Gift, Bomb, Shield, TrendingUp,
+  Volume2, VolumeX, Zap, Crown, Star, ChevronRight, TrendingUp,
 } from 'lucide-react';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -20,27 +20,18 @@ const CHARACTERS = [
 
 const GAME_MODES = [
   {
-    id: 'gold',
-    icon: '🪙',
-    title: 'Oltin Xazina',
+    id: 'gold', icon: '🪙', title: 'Oltin Xazina',
     desc: "To'g'ri javobdan keyin 3 ta sandiqdan birini oching: oltin, ×1.5 yoki o'g'irlash!",
-    gradient: 'from-amber-400 via-yellow-500 to-orange-500',
     accent: '#f59e0b',
   },
   {
-    id: 'hack',
-    icon: '💻',
-    title: 'Kiber-Hujum',
+    id: 'hack', icon: '💻', title: 'Kiber-Hujum',
     desc: "Sinfdoshingiz ballining 22% ini Hack qilib tortib oling yoki xavfsiz ball yig'ing!",
-    gradient: 'from-emerald-400 via-green-500 to-teal-500',
     accent: '#10b981',
   },
   {
-    id: 'blizzard',
-    icon: '❄️',
-    title: "Qor Bo'roni",
+    id: 'blizzard', icon: '❄️', title: "Qor Bo'roni",
     desc: "Ketma-ket to'g'ri javoblar (🔥 Combo ×2.25) va tezkorlik poygasi!",
-    gradient: 'from-sky-400 via-cyan-500 to-blue-500',
     accent: '#0ea5e9',
   },
 ];
@@ -169,7 +160,6 @@ function useSound() {
         case 'hack': tone(300, 0, 0.1, 0.08, 'square'); tone(450, 0.08, 0.12, 0.09, 'square'); tone(600, 0.16, 0.2, 0.08, 'square'); break;
         case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.13, 0.4, 0.1)); break;
         case 'tick': tone(1000, 0, 0.04, 0.04, 'square'); break;
-        case 'join': tone(440, 0, 0.08, 0.06); tone(660, 0.08, 0.12, 0.07); break;
       }
     } catch { /* silent */ }
   }, [muted, getCtx]);
@@ -216,7 +206,6 @@ function useKeyframes() {
       @keyframes vik-shine { 0%{background-position:-200% center} 100%{background-position:200% center} }
       @keyframes vik-rainbow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
       @keyframes vik-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
-      @keyframes vik-spin-slow { from{transform:rotate(0)} to{transform:rotate(360deg)} }
       @keyframes vik-confetti { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(105vh) rotate(900deg);opacity:0} }
       @keyframes vik-pulse-ring { 0%{transform:scale(0.9);opacity:0.8} 100%{transform:scale(1.6);opacity:0} }
       @keyframes vik-glow { 0%,100%{box-shadow:0 0 24px rgba(168,85,247,0.5)} 50%{box-shadow:0 0 48px rgba(236,72,153,0.75)} }
@@ -263,12 +252,8 @@ function Confetti({ count = 60 }) {
         <span
           key={p.id}
           style={{
-            position: 'absolute',
-            left: `${p.left}%`,
-            top: '-20px',
-            width: p.size,
-            height: p.size,
-            background: p.color,
+            position: 'absolute', left: `${p.left}%`, top: '-20px',
+            width: p.size, height: p.size, background: p.color,
             borderRadius: p.round ? '50%' : '2px',
             animation: `vik-confetti ${p.duration}s linear ${p.delay}s infinite`,
             boxShadow: `0 0 8px ${p.color}`,
@@ -520,17 +505,17 @@ export default function ViktorinaApp() {
     else setStage('playing');
   };
 
-  // ✅ YANGI: yangi o'yin boshlash
+  // YANGI O'YIN — /restart endpoint
   const startNewGame = useCallback(async () => {
     try {
       play('click');
-      const res = await fetch(`${API_URL}/api/viktorina/join`, {
+      const res = await fetch(`${API_URL}/api/viktorina/restart`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Telegram-Init-Data': initData,
         },
-        body: JSON.stringify({ room_id: '', avatar, vote }),
+        body: JSON.stringify({ room_id: roomId, avatar, vote }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Xatolik');
@@ -538,7 +523,7 @@ export default function ViktorinaApp() {
       setActionData(null);
       await fetchState(initData, data.room_id);
     } catch (err) { setErrMsg(err.message); }
-  }, [initData, avatar, vote, play, fetchState]);
+  }, [initData, avatar, vote, play, fetchState, roomId]);
 
   /* ===================== LOADING ===================== */
   if (stage === 'loading') {
@@ -554,11 +539,6 @@ export default function ViktorinaApp() {
           <p className="text-white font-black text-lg tracking-wide drop-shadow-lg vik-pop">
             Viktorina Arenaga kirilmoqda...
           </p>
-          <div className="mt-4 flex justify-center gap-1">
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="w-3 h-3 rounded-full bg-white" style={{ animation: `vik-bounce 1s ease-in-out ${i * 0.15}s infinite` }} />
-            ))}
-          </div>
         </div>
       </Screen>
     );
@@ -623,11 +603,7 @@ export default function ViktorinaApp() {
                   {waitingPlayers ? arena.wait_seconds_left : '🎮'}
                 </div>
                 {waitingPlayers && <div className="text-lg font-bold">soniya</div>}
-                {waitingPlayers && (
-                  <span className="absolute inset-0 rounded-full border-4 border-white/40" style={{ animation: 'vik-pulse-ring 1.5s ease-out infinite' }} />
-                )}
               </div>
-
               {waitingPlayers && (
                 <div className="mt-4">
                   <div className="flex justify-between text-[11px] font-bold mb-1.5">
@@ -926,7 +902,6 @@ export default function ViktorinaApp() {
             ))}
           </div>
 
-          {/* ✅ YANGI: Yangi o'yin tugmasi */}
           <button
             onClick={startNewGame}
             className="w-full py-4 rounded-2xl text-white font-black text-base shadow-xl transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 vik-glow"
