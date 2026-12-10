@@ -10,8 +10,7 @@ import {
   serverTimestamp,
   writeBatch,
 } from "firebase/firestore";
-// ⚠️ Firebase fayl yo'lini loyihangizga moslang
-import { db } from "../../firebase";
+import { db } from "../../services/firebase";
 
 /* ============================================================
    CONSTANTS
