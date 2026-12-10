@@ -207,7 +207,6 @@ function useKeyframes() {
       @keyframes vik-rainbow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
       @keyframes vik-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
       @keyframes vik-confetti { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(105vh) rotate(900deg);opacity:0} }
-      @keyframes vik-pulse-ring { 0%{transform:scale(0.9);opacity:0.8} 100%{transform:scale(1.6);opacity:0} }
       @keyframes vik-glow { 0%,100%{box-shadow:0 0 24px rgba(168,85,247,0.5)} 50%{box-shadow:0 0 48px rgba(236,72,153,0.75)} }
       @keyframes vik-wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-10deg)} 75%{transform:rotate(10deg)} }
       @keyframes vik-rise { 0%{transform:translateY(60px) scale(0.7);opacity:0} 100%{transform:translateY(0) scale(1);opacity:1} }
@@ -285,6 +284,7 @@ export default function ViktorinaApp() {
   const [stage, setStage] = useState('loading');
   const [avatar, setAvatar] = useState('🐺');
   const [vote, setVote] = useState('gold');
+  const [ready, setReady] = useState(false);
   const [errMsg, setErrMsg] = useState('');
 
   const [qTimeLeft, setQTimeLeft] = useState(30);
@@ -310,6 +310,7 @@ export default function ViktorinaApp() {
     if (!res.ok) throw new Error(data.detail || 'Xatolik');
     setArena(data);
     setRoomId(data.room_id);
+    if (data.me && typeof data.me.ready === 'boolean') setReady(data.me.ready);
     if (data.me?.violated) { setStage('violation'); return data; }
     if (data.me?.finished && stageRef.current !== 'action' && stageRef.current !== 'feedback') {
       setStage('podium'); return data;
@@ -452,15 +453,16 @@ export default function ViktorinaApp() {
 
   useEffect(() => { if (stage === 'podium') play('win'); }, [stage, play]);
 
-  const updateLobbyChoice = async (nextAvatar, nextVote) => {
+  const updateLobbyChoice = async (nextAvatar, nextVote, nextReady = ready) => {
     play('select');
     setAvatar(nextAvatar);
     setVote(nextVote);
+    setReady(nextReady);
     try {
       await fetch(`${API_URL}/api/viktorina/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
-        body: JSON.stringify({ room_id: roomId, avatar: nextAvatar, vote: nextVote }),
+        body: JSON.stringify({ room_id: roomId, avatar: nextAvatar, vote: nextVote, ready: nextReady }),
       });
       await fetchState(initData, roomId);
     } catch { /* ignore */ }
@@ -505,17 +507,17 @@ export default function ViktorinaApp() {
     else setStage('playing');
   };
 
-  // YANGI O'YIN — /restart endpoint
   const startNewGame = useCallback(async () => {
     try {
       play('click');
+      setReady(false);
       const res = await fetch(`${API_URL}/api/viktorina/restart`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Telegram-Init-Data': initData,
         },
-        body: JSON.stringify({ room_id: roomId, avatar, vote }),
+        body: JSON.stringify({ room_id: roomId, avatar, vote, ready: false }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Xatolik');
@@ -584,6 +586,7 @@ export default function ViktorinaApp() {
   /* ===================== LOBBY ===================== */
   if (stage === 'lobby' && arena) {
     const joinedCount = arena.lobby_players?.length || 0;
+    const readyCount = arena.ready_count || 0;
     const minPlayers = arena.min_players || 5;
     const waitingPlayers = joinedCount < minPlayers;
     const progressPct = Math.min(100, (joinedCount / minPlayers) * 100);
@@ -624,7 +627,7 @@ export default function ViktorinaApp() {
               )}
               <p className="text-xs text-white/90 mt-3 font-semibold">
                 {waitingPlayers
-                  ? `${minPlayers - joinedCount} ta o'quvchi kutilmoqda`
+                  ? `5 ta bo'lmasa ham, hamma «Hozir boshlash» ni bossa boshlanadi!`
                   : "Personaj tanlang va o'yin rejimiga ovoz bering!"}
               </p>
             </div>
@@ -641,7 +644,7 @@ export default function ViktorinaApp() {
                   <button
                     key={c.emoji}
                     type="button"
-                    onClick={() => updateLobbyChoice(c.emoji, vote)}
+                    onClick={() => updateLobbyChoice(c.emoji, vote, ready)}
                     className={`relative p-2.5 rounded-2xl text-center transition-all ${active ? 'scale-105 shadow-lg' : 'hover:scale-105'}`}
                     style={{
                       background: active
@@ -675,7 +678,7 @@ export default function ViktorinaApp() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => updateLobbyChoice(avatar, m.id)}
+                    onClick={() => updateLobbyChoice(avatar, m.id, ready)}
                     className={`w-full p-3 rounded-2xl text-left transition-all flex items-center justify-between gap-3 relative overflow-hidden ${active ? 'scale-[1.02] shadow-lg' : 'hover:scale-[1.01]'}`}
                     style={{
                       background: active
@@ -703,8 +706,8 @@ export default function ViktorinaApp() {
             </div>
           </div>
 
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 shadow-2xl vik-pop">
-            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 mb-3 flex items-center gap-1.5">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 shadow-2xl vik-pop space-y-3">
+            <h2 className="text-xs font-black uppercase tracking-widest text-purple-600 flex items-center gap-1.5">
               <Users size={14} /> Arenada ({joinedCount})
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -712,13 +715,45 @@ export default function ViktorinaApp() {
                 <span
                   key={p.id}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white vik-pop"
-                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', boxShadow: '0 4px 12px rgba(139,92,246,0.4)' }}
+                  style={{
+                    background: p.ready
+                      ? 'linear-gradient(135deg, #10b981, #059669)'
+                      : 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                    boxShadow: p.ready
+                      ? '0 4px 12px rgba(16,185,129,0.45)'
+                      : '0 4px 12px rgba(139,92,246,0.4)',
+                  }}
                 >
                   <span className="text-base">{p.avatar}</span>
                   <span>{p.name}</span>
+                  {p.ready && <span>✅</span>}
                 </span>
               ))}
             </div>
+
+            <button
+              type="button"
+              disabled={joinedCount < 2}
+              onClick={() => updateLobbyChoice(avatar, vote, !ready)}
+              className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all shadow-lg ${
+                joinedCount < 2
+                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  : ready
+                  ? 'bg-emerald-500 text-white hover:scale-[1.01]'
+                  : 'text-white hover:scale-[1.02] vik-glow'
+              }`}
+              style={
+                joinedCount >= 2 && !ready
+                  ? { background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' }
+                  : undefined
+              }
+            >
+              {joinedCount < 2
+                ? "Kamida 2 kishi bo'lganda «Hozir boshlash» ochiladi"
+                : ready
+                ? `✅ Tayyorman (${readyCount}/${joinedCount}) — bekor qilish`
+                : `🚀 Hozir boshlash (${readyCount}/${joinedCount} tayyor)`}
+            </button>
           </div>
         </div>
       </Screen>
