@@ -9,13 +9,18 @@ const Register = lazy(() => import('./pages/Register'));
 const Terms = lazy(() => import('./pages/Terms'));
 const QuizMiniApp = lazy(() => import('./pages/QuizMiniApp'));
 const ViktorinaApp = lazy(() => import('./pages/ViktorinaApp'));
+const StudentMiniApp = lazy(() => import('./pages/StudentMiniApp'));
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Students = lazy(() => import('./pages/admin/Students'));
 const StudentDetail = lazy(() => import('./pages/admin/StudentDetail'));
 const Grades = lazy(() => import('./pages/admin/Grades'));
+const Attendance = lazy(() => import('./pages/admin/Attendance'));
+const Homework = lazy(() => import('./pages/admin/Homework'));
+const Payments = lazy(() => import('./pages/admin/Payments'));
 const Schedule = lazy(() => import('./pages/admin/Schedule'));
 const Announcements = lazy(() => import('./pages/admin/Announcements'));
+const Moderation = lazy(() => import('./pages/admin/Moderation'));
 const CaptchaQueue = lazy(() => import('./pages/admin/CaptchaQueue'));
 const SyncLog = lazy(() => import('./pages/admin/SyncLog'));
 const Rating = lazy(() => import('./pages/admin/Rating'));
@@ -108,6 +113,7 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/quiz-app" element={<QuizMiniApp />} />
           <Route path="/viktorina-app" element={<ViktorinaApp />} />
+          <Route path="/student-app" element={<StudentMiniApp />} />
 
           <Route
             element={
@@ -120,8 +126,12 @@ export default function App() {
             <Route path="/students" element={<Students />} />
             <Route path="/students/:id" element={<StudentDetail />} />
             <Route path="/grades" element={<Grades />} />
+            <Route path="/attendance" element={<Attendance />} />
+            <Route path="/homework" element={<Homework />} />
+            <Route path="/payments" element={<Payments />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/announcements" element={<Announcements />} />
+            <Route path="/moderation" element={<Moderation />} />
             <Route path="/captcha" element={<CaptchaQueue />} />
             <Route path="/sync" element={<SyncLog />} />
             <Route path="/rating" element={<Rating />} />
