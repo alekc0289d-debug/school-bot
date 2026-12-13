@@ -10,6 +10,7 @@ const Terms = lazy(() => import('./pages/Terms'));
 const QuizMiniApp = lazy(() => import('./pages/QuizMiniApp'));
 const ViktorinaApp = lazy(() => import('./pages/ViktorinaApp'));
 const StudentMiniApp = lazy(() => import('./pages/StudentMiniApp'));
+const MafiaApp = lazy(() => import('./pages/MafiaApp'));
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Students = lazy(() => import('./pages/admin/Students'));
@@ -25,7 +26,6 @@ const CaptchaQueue = lazy(() => import('./pages/admin/CaptchaQueue'));
 const SyncLog = lazy(() => import('./pages/admin/SyncLog'));
 const Rating = lazy(() => import('./pages/admin/Rating'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
-const MafiaApp = lazy(() => import('./pages/MafiaApp'));
 
 function PageLoader() {
   return (
@@ -86,9 +86,9 @@ const ProtectedRoute = memo(function ProtectedRoute({ children }) {
 
 export default function App() {
   const location = useLocation();
-  const isMiniApp =
+  const isGameMiniApp =
     location.pathname.startsWith('/quiz-app') ||
-    location.pathname.startsWith('/viktorina-app');||
+    location.pathname.startsWith('/viktorina-app') ||
     location.pathname.startsWith('/mafia-app');
 
   const [snowEnabled, setSnowEnabled] = useState(() => {
@@ -107,7 +107,7 @@ export default function App() {
 
   return (
     <>
-      <Snowfall enabled={snowEnabled && !isMiniApp} />
+      <Snowfall enabled={snowEnabled && !isGameMiniApp} />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<Login />} />
