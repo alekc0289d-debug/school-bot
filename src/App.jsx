@@ -25,6 +25,7 @@ const CaptchaQueue = lazy(() => import('./pages/admin/CaptchaQueue'));
 const SyncLog = lazy(() => import('./pages/admin/SyncLog'));
 const Rating = lazy(() => import('./pages/admin/Rating'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
+const MafiaApp = lazy(() => import('./pages/MafiaApp'));
 
 function PageLoader() {
   return (
@@ -87,7 +88,8 @@ export default function App() {
   const location = useLocation();
   const isMiniApp =
     location.pathname.startsWith('/quiz-app') ||
-    location.pathname.startsWith('/viktorina-app');
+    location.pathname.startsWith('/viktorina-app');||
+    location.pathname.startsWith('/mafia-app');
 
   const [snowEnabled, setSnowEnabled] = useState(() => {
     try {
@@ -114,6 +116,7 @@ export default function App() {
           <Route path="/quiz-app" element={<QuizMiniApp />} />
           <Route path="/viktorina-app" element={<ViktorinaApp />} />
           <Route path="/student-app" element={<StudentMiniApp />} />
+          <Route path="/mafia-app" element={<MafiaApp />} />
 
           <Route
             element={
