@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen, Clock, Copy, Crown, Eye, Ghost, HelpCircle, Lock, LogOut,
-  Moon, Send, Share2, Skull, SlidersHorizontal, Sparkles, Sun, Users,
-  Volume2, VolumeX, X,
+  BookOpen, Bot, Copy, Crown, Eye, Ghost, HelpCircle, Lock, LogOut,
+  Moon, Send, Share2, Skull, SlidersHorizontal, Sparkles, Sun, Trash2,
+  Users, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -23,14 +23,16 @@ const CHARACTERS = [
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 
 const CASE_ROLES = [
-  { id: 'don', emoji: '🎩', title: 'Don', color: 'from-red-600 to-rose-800', desc: 'Mafiya sardori (ilk tekshiruvda tinch ko‘rinadi)' },
-  { id: 'mafia', emoji: '🕶️', title: 'Mafiya', color: 'from-red-500 to-slate-800', desc: 'Don bilan maxfiy tun chatida hujum qiladi' },
-  { id: 'komissar', emoji: '🕵️', title: 'Komissar', color: 'from-sky-500 to-blue-700', desc: 'Tunda tekshiradi yoki 1 marta o‘q otadi' },
-  { id: 'doktor', emoji: '🩺', title: 'Doktor', color: 'from-emerald-500 to-teal-700', desc: 'Tunda 1 kishini o‘limdan qutqaradi' },
-  { id: 'saboteur', emoji: '💃', title: "Chalg'ituvchi", color: 'from-pink-500 to-purple-700', desc: '1 kishini chalg‘itib qobiliyatini to‘xtatadi' },
-  { id: 'avenger', emoji: '💣', title: 'Qasoskor', color: 'from-amber-500 to-orange-700', desc: 'Sudda osilsa, 1 kishini o‘zi bilan olib ketadi' },
-  { id: 'maniak', emoji: '🎭', title: 'Maniak', color: 'from-purple-600 to-fuchsia-800', desc: 'Yolg‘iz ovchi — oxirigacha tirik qolsa yutadi' },
-  { id: 'town', emoji: '🧑‍🌾', title: 'Tinch aholi', color: 'from-cyan-500 to-indigo-700', desc: 'Dalil va muhokama bilan mafiyani topadi' },
+  { id: 'don', emoji: '🎩', title: 'Don', color: 'from-red-600 to-rose-800', desc: 'Mafiya sardori. Ilk tekshiruvda tinch ko‘rinadi.' },
+  { id: 'mafia', emoji: '🕶️', title: 'Mafiya', color: 'from-red-500 to-slate-800', desc: 'Don bilan maxfiy tun chatida hujum qiladi.' },
+  { id: 'komissar', emoji: '🕵️', title: 'Komissar', color: 'from-sky-500 to-blue-700', desc: 'Tunda tekshiradi yoki 1 marta maxsus o‘q otadi.' },
+  { id: 'doktor', emoji: '🩺', title: 'Doktor', color: 'from-emerald-500 to-teal-700', desc: 'Tunda 1 kishini o‘limdan saqlab qoladi.' },
+  { id: 'saboteur', emoji: '💃', title: "Chalg'ituvchi", color: 'from-pink-500 to-purple-700', desc: '1 kishini chalg‘itib qobiliyatini to‘xtatadi.' },
+  { id: 'lookout', emoji: '👁️', title: 'Kuzatuvchi', color: 'from-cyan-500 to-teal-700', desc: 'Tunda 1 uyga kimlar kelganini ko‘radi!' },
+  { id: 'avenger', emoji: '💣', title: 'Qasoskor', color: 'from-amber-500 to-orange-700', desc: 'Sudda osilsa, 1 kishini o‘zi bilan olib ketadi.' },
+  { id: 'mayor', emoji: '🎖️', title: 'Mer', color: 'from-yellow-500 to-amber-700', desc: 'Kunduzgi sudda ovozi 2 ta ovozga (×2) teng!' },
+  { id: 'maniak', emoji: '🎭', title: 'Maniak', color: 'from-purple-600 to-fuchsia-800', desc: 'Yolg‘iz ovchi — oxirigacha tirik qolsa yutadi.' },
+  { id: 'town', emoji: '🧑‍🌾', title: 'Tinch aholi', color: 'from-sky-400 to-indigo-700', desc: 'Dalil va muhokama bilan mafiyani fosh etadi.' },
 ];
 const CASE_ROLE_MAP = Object.fromEntries(CASE_ROLES.map((r) => [r.id, r]));
 
@@ -50,7 +52,7 @@ const QUICK_TAUNTS = [
   'Aniq Mafiya! 👉',
   'Ishonmanglar! 🚨',
   'Kelishdik! 🤝',
-  'Meni qutqaring! 🩺',
+  'Dalilni o‘qing! 🔎',
 ];
 
 function useMafiaKeyframes() {
@@ -67,7 +69,7 @@ function useMafiaKeyframes() {
       @keyframes mafiaReactFloat { 0% { transform: translateY(30px) scale(0.4) rotate(-12deg); opacity: 0; } 18% { transform: translateY(-20px) scale(1.2) rotate(8deg); opacity: 1; } 50% { transform: translateY(-130px) scale(1.05) rotate(-5deg); opacity: 1; } 100% { transform: translateY(-270px) scale(0.85) rotate(6deg); opacity: 0; } }
       @keyframes mafiaGunFlash { 0% { opacity: 0; } 15% { opacity: 0.85; } 35% { opacity: 0.15; } 50% { opacity: 0.65; } 100% { opacity: 0; } }
       @keyframes mafiaPop { 0% { transform: scale(0.82); opacity: 0; } 65% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
-      @keyframes mafiaDrop { 0% { transform: translateY(-20px); opacity: 0; } 15% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(155px); opacity: 0; } }
+      @keyframes mafiaDrop { 0% { transform: translateY(-20px); opacity: 0; } 15% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(145px); opacity: 0; } }
       .mafia-sun-rise { animation: mafiaSunRise 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
       .mafia-moon-rise { animation: mafiaMoonRise 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
       .mafia-spin-slow { animation: mafiaSpinSlow 24s linear infinite; }
@@ -86,9 +88,7 @@ function useMafiaSound() {
   const play = useCallback((kind) => {
     if (muted) return;
     try {
-      if (!ctxRef.current) {
-        ctxRef.current = new (window.AudioContext || window.webkitAudioContext)();
-      }
+      if (!ctxRef.current) ctxRef.current = new (window.AudioContext || window.webkitAudioContext)();
       const ctx = ctxRef.current;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime;
@@ -135,11 +135,7 @@ function SkyBackdrop({ status }) {
       {isNight && (
         <>
           {stars.map((s) => (
-            <span
-              key={s.id}
-              className="absolute rounded-full bg-sky-100"
-              style={{ left: s.left, top: s.top, width: s.size, height: s.size, animation: `mafiaTwinkle 2.8s ease-in-out ${s.delay} infinite` }}
-            />
+            <span key={s.id} className="absolute rounded-full bg-sky-100" style={{ left: s.left, top: s.top, width: s.size, height: s.size, animation: `mafiaTwinkle 2.8s ease-in-out ${s.delay} infinite` }} />
           ))}
           <div className="absolute top-12 left-1/2 mafia-moon-rise">
             <div className="w-24 h-24 rounded-full bg-gradient-to-br from-slate-100 via-sky-200 to-indigo-300 shadow-[0_0_60px_rgba(125,211,252,0.45)] relative">
@@ -174,7 +170,7 @@ function RoleCaseSpinner({ actualRoleId, roleInfo, play }) {
   const strip = useMemo(() => {
     const arr = [];
     for (let i = 0; i < 25; i++) {
-      arr.push(i === 20 ? (CASE_ROLE_MAP[actualRoleId] || CASE_ROLES[7]) : CASE_ROLES[(i * 3 + Math.floor(Math.random() * 5)) % CASE_ROLES.length]);
+      arr.push(i === 20 ? (CASE_ROLE_MAP[actualRoleId] || CASE_ROLES[9]) : CASE_ROLES[(i * 3 + Math.floor(Math.random() * 6)) % CASE_ROLES.length]);
     }
     return arr;
   }, [actualRoleId]);
@@ -195,25 +191,18 @@ function RoleCaseSpinner({ actualRoleId, roleInfo, play }) {
           🎰 {landed ? 'Sizning rolingiz tushdi!' : 'Keys aylanmoqda...'}
         </span>
       </div>
-
       <div ref={wrapRef} className="relative overflow-hidden rounded-2xl bg-slate-950/90 border border-white/10 py-3">
         <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 bg-amber-400 z-20 shadow-[0_0_16px_#fbbf24]" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 text-amber-400 text-xs z-20 leading-none">▼</div>
         <div className="flex gap-2 px-1" style={{ transform: `translateX(${offsetX}px)`, transition: 'transform 3.4s cubic-bezier(0.08, 0.88, 0.16, 1)' }}>
           {strip.map((r, i) => (
-            <div
-              key={i}
-              className={`w-[108px] h-24 shrink-0 rounded-2xl bg-gradient-to-br ${r.color} border ${
-                landed && i === 20 ? 'border-amber-300 ring-2 ring-amber-300 scale-105' : 'border-white/20'
-              } flex flex-col items-center justify-center text-center p-2`}
-            >
+            <div key={i} className={`w-[108px] h-24 shrink-0 rounded-2xl bg-gradient-to-br ${r.color} border ${landed && i === 20 ? 'border-amber-300 ring-2 ring-amber-300 scale-105' : 'border-white/20'} flex flex-col items-center justify-center text-center p-2`}>
               <div className="text-3xl">{r.emoji}</div>
               <div className="text-[11px] font-black text-white mt-1 leading-tight">{r.title}</div>
             </div>
           ))}
         </div>
       </div>
-
       {landed && roleInfo && (
         <div className="bg-white/10 rounded-2xl p-3 text-center mafia-pop">
           <p className="text-base font-black text-amber-200">{roleInfo.title}</p>
@@ -224,7 +213,6 @@ function RoleCaseSpinner({ actualRoleId, roleInfo, play }) {
   );
 }
 
-/* ===================== TUNGI MINI O'YIN: MUZ KRISTALINI TUT ===================== */
 function IceCatchMiniGame({ play }) {
   const [score, setScore] = useState(0);
   const [items, setItems] = useState([]);
@@ -233,11 +221,7 @@ function IceCatchMiniGame({ play }) {
     const id = setInterval(() => {
       const sym = Math.random() < 0.2 ? '💎' : Math.random() < 0.35 ? '🌟' : '❄️';
       const pts = sym === '💎' ? 3 : sym === '🌟' ? 2 : 1;
-      const itemId = `${Date.now()}_${Math.random()}`;
-      setItems((prev) => [
-        ...prev.slice(-7),
-        { id: itemId, sym, pts, left: 10 + Math.floor(Math.random() * 78) },
-      ]);
+      setItems((prev) => [...prev.slice(-7), { id: `${Date.now()}_${Math.random()}`, sym, pts, left: 10 + Math.floor(Math.random() * 78) }]);
     }, 850);
     return () => clearInterval(id);
   }, []);
@@ -254,15 +238,9 @@ function IceCatchMiniGame({ play }) {
         <span className="font-bold text-sky-300">❄️ Muz kristalini tuting (kutish o'yini)</span>
         <span className="font-black text-amber-300">{score} ochko</span>
       </div>
-      <div className="relative h-36 rounded-xl bg-gradient-to-b from-indigo-950/70 to-slate-900/80 overflow-hidden border border-white/10">
+      <div className="relative h-32 rounded-xl bg-gradient-to-b from-indigo-950/70 to-slate-900/80 overflow-hidden border border-white/10">
         {items.map((it) => (
-          <button
-            key={it.id}
-            type="button"
-            onClick={() => catchItem(it)}
-            className="absolute top-0 text-2xl p-1 active:scale-150 transition-transform"
-            style={{ left: `${it.left}%`, animation: 'mafiaDrop 2.6s linear forwards' }}
-          >
+          <button key={it.id} type="button" onClick={() => catchItem(it)} className="absolute top-0 text-2xl p-1 active:scale-150 transition-transform" style={{ left: `${it.left}%`, animation: 'mafiaDrop 2.4s linear forwards' }}>
             {it.sym}
           </button>
         ))}
@@ -274,7 +252,6 @@ function IceCatchMiniGame({ play }) {
   );
 }
 
-/* ===================== MAIN APP ===================== */
 export default function MafiaApp() {
   usePageTitle('🕵️‍♂️ Qishki Mafia');
   useMafiaKeyframes();
@@ -316,11 +293,7 @@ export default function MafiaApp() {
   const apiCall = useCallback(async (path, method = 'GET', body = null, customInit = null) => {
     const hdrs = { 'X-Telegram-Init-Data': customInit || initData };
     if (body) hdrs['Content-Type'] = 'application/json';
-    const res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: hdrs,
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const res = await fetch(`${API_URL}${path}`, { method, headers: hdrs, body: body ? JSON.stringify(body) : undefined });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Xatolik');
     return data;
@@ -329,9 +302,7 @@ export default function MafiaApp() {
   const spawnFloatingReaction = useCallback((rx) => {
     const left = 12 + Math.floor(Math.random() * 72);
     setFloatingReacts((prev) => [...prev.slice(-10), { ...rx, left }]);
-    setTimeout(() => {
-      setFloatingReacts((prev) => prev.filter((x) => x.id !== rx.id));
-    }, 2600);
+    setTimeout(() => setFloatingReacts((prev) => prev.filter((x) => x.id !== rx.id)), 2600);
   }, []);
 
   const showPhaseSplash = useCallback((st, rnd) => {
@@ -366,11 +337,7 @@ export default function MafiaApp() {
       prevStatusRef.current = data.status;
     }
 
-    if (
-      data.status === 'day_discuss' &&
-      data.lastMorning?.round &&
-      prevMorningRoundRef.current !== data.lastMorning.round
-    ) {
+    if (data.status === 'day_discuss' && data.lastMorning?.round && prevMorningRoundRef.current !== data.lastMorning.round) {
       prevMorningRoundRef.current = data.lastMorning.round;
       if ((data.lastMorning.killed || []).length > 0) {
         setGunFlash(true);
@@ -390,48 +357,32 @@ export default function MafiaApp() {
       seenReactsRef.current = new Set((data.reactions || []).map((r) => r.id));
     }
 
-    if (data.me && !data.me.alive && data.status !== 'finished') {
-      setChatChannel((c) => (c === 'public' ? 'ghost' : c));
-    } else if (data.status === 'night' && ['don', 'mafia'].includes(data.me?.role)) {
-      setChatChannel('mafia');
-    } else {
-      setChatChannel('public');
-    }
+    if (data.me && !data.me.alive && data.status !== 'finished') setChatChannel((c) => (c === 'public' ? 'ghost' : c));
+    else if (data.status === 'night' && ['don', 'mafia'].includes(data.me?.role)) setChatChannel('mafia');
+    else setChatChannel('public');
     return data;
   }, [apiCall, play, spawnFloatingReaction, showPhaseSplash]);
 
-  // Ilova yopilganda avtomatik /leave yuborish
   useEffect(() => {
     const sendLeave = () => {
       if (!roomRef.current || !initRef.current) return;
       try {
         fetch(`${API_URL}/api/mafia/leave`, {
-          method: 'POST',
-          keepalive: true,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Telegram-Init-Data': initRef.current,
-          },
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initRef.current },
           body: JSON.stringify({ room_id: roomRef.current }),
         });
       } catch { /* ignore */ }
     };
     window.addEventListener('pagehide', sendLeave);
     window.addEventListener('beforeunload', sendLeave);
-    return () => {
-      window.removeEventListener('pagehide', sendLeave);
-      window.removeEventListener('beforeunload', sendLeave);
-    };
+    return () => { window.removeEventListener('pagehide', sendLeave); window.removeEventListener('beforeunload', sendLeave); };
   }, []);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
-    if (!tg || !tg.initData) {
-      setStage('outside');
-      return;
-    }
-    tg.ready();
-    tg.expand();
+    if (!tg || !tg.initData) { setStage('outside'); return; }
+    tg.ready(); tg.expand();
     const u = tg.initDataUnsafe?.user;
     if (u?.first_name) setNick(u.first_name);
     setInitData(tg.initData);
@@ -441,17 +392,9 @@ export default function MafiaApp() {
     const paramGroup = (params.get('group') || '').trim();
 
     if (paramRoom || paramGroup) {
-      apiCall(
-        '/api/mafia/join',
-        'POST',
-        { room_id: paramRoom, group_chat_id: paramGroup, name: u?.first_name || '', avatar: '🐺' },
-        tg.initData
-      )
+      apiCall('/api/mafia/join', 'POST', { room_id: paramRoom, group_chat_id: paramGroup, name: u?.first_name || '', avatar: '🐺' }, tg.initData)
         .then((res) => fetchRoomState(res.roomId, tg.initData))
-        .catch((err) => {
-          setErrMsg(err.message);
-          setStage('entry');
-        });
+        .catch((err) => { setErrMsg(err.message); setStage('entry'); });
     } else {
       setStage('entry');
     }
@@ -461,59 +404,37 @@ export default function MafiaApp() {
     if (stage !== 'room' || !roomId || !initData) return;
     const id = setInterval(() => {
       fetchRoomState(roomId).catch((err) => {
-        if (String(err.message).includes('404') || String(err.message).includes('yopilgan')) {
-          setRoom(null);
-          setRoomId('');
-          setStage('entry');
+        if (String(err.message).includes('yopilgan') || String(err.message).includes('topilmadi')) {
+          setRoom(null); setRoomId(''); setStage('entry');
         }
       });
     }, 1500);
     return () => clearInterval(id);
   }, [stage, roomId, initData, fetchRoomState]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [room?.chat?.length, chatChannel]);
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [room?.chat?.length, chatChannel]);
 
-  const showToast = (msg) => {
-    setCopiedNotice(msg);
-    setTimeout(() => setCopiedNotice(''), 2400);
-  };
+  const showToast = (msg) => { setCopiedNotice(msg); setTimeout(() => setCopiedNotice(''), 2400); };
 
   const handleLeaveRoom = async () => {
     play('click');
     const rid = roomId;
-    setRoom(null);
-    setRoomId('');
-    prevStatusRef.current = '';
-    setStage('entry');
-    if (rid) {
-      apiCall('/api/mafia/leave', 'POST', { room_id: rid }).catch(() => {});
-    }
+    setRoom(null); setRoomId(''); prevStatusRef.current = ''; setStage('entry');
+    if (rid) apiCall('/api/mafia/leave', 'POST', { room_id: rid }).catch(() => {});
   };
 
   const handleCreateRoom = async () => {
-    setErrMsg('');
-    setBusy(true);
-    try {
-      play('click');
-      const res = await apiCall('/api/mafia/create', 'POST', { name: nick, avatar });
-      await fetchRoomState(res.roomId);
-    } catch (e) { setErrMsg(e.message); }
-    finally { setBusy(false); }
+    setErrMsg(''); setBusy(true);
+    try { play('click'); const res = await apiCall('/api/mafia/create', 'POST', { name: nick, avatar }); await fetchRoomState(res.roomId); }
+    catch (e) { setErrMsg(e.message); } finally { setBusy(false); }
   };
 
   const handleJoinRoom = async (e) => {
     e.preventDefault();
     if (!joinCode.trim()) return;
-    setErrMsg('');
-    setBusy(true);
-    try {
-      play('click');
-      const res = await apiCall('/api/mafia/join', 'POST', { room_id: joinCode.trim(), name: nick, avatar });
-      await fetchRoomState(res.roomId);
-    } catch (e2) { setErrMsg(e2.message); }
-    finally { setBusy(false); }
+    setErrMsg(''); setBusy(true);
+    try { play('click'); const res = await apiCall('/api/mafia/join', 'POST', { room_id: joinCode.trim(), name: nick, avatar }); await fetchRoomState(res.roomId); }
+    catch (e2) { setErrMsg(e2.message); } finally { setBusy(false); }
   };
 
   const shareInvite = () => {
@@ -535,19 +456,14 @@ export default function MafiaApp() {
     play('react');
     try {
       const res = await apiCall('/api/mafia/react', 'POST', { room_id: roomId, emoji: rx.emoji, label: rx.label });
-      if (res.reaction) {
-        seenReactsRef.current.add(res.reaction.id);
-        spawnFloatingReaction(res.reaction);
-      }
+      if (res.reaction) { seenReactsRef.current.add(res.reaction.id); spawnFloatingReaction(res.reaction); }
     } catch { /* rate limit */ }
   };
 
   const sendChatText = async (txt, channel = chatChannel) => {
     if (!txt.trim()) return;
-    try {
-      await apiCall('/api/mafia/chat', 'POST', { room_id: roomId, channel, text: txt.trim() });
-      await fetchRoomState(roomId);
-    } catch (err) { setErrMsg(err.message); }
+    try { await apiCall('/api/mafia/chat', 'POST', { room_id: roomId, channel, text: txt.trim() }); await fetchRoomState(roomId); }
+    catch (err) { setErrMsg(err.message); }
   };
 
   const submitNightAction = async () => {
@@ -556,14 +472,11 @@ export default function MafiaApp() {
     try {
       play(room?.me?.role === 'komissar' && komissarKind === 'shoot' ? 'shot' : 'click');
       await apiCall('/api/mafia/night-action', 'POST', {
-        room_id: roomId,
-        kind: room?.me?.role === 'komissar' ? komissarKind : 'action',
-        target: selectedTargets[0],
-        targets: selectedTargets,
+        room_id: roomId, kind: room?.me?.role === 'komissar' ? komissarKind : 'action',
+        target: selectedTargets[0], targets: selectedTargets,
       });
       await fetchRoomState(roomId);
-    } catch (e) { setErrMsg(e.message); }
-    finally { setBusy(false); }
+    } catch (e) { setErrMsg(e.message); } finally { setBusy(false); }
   };
 
   const maxNightTargets = useMemo(() => {
@@ -576,28 +489,21 @@ export default function MafiaApp() {
 
   const toggleNightTarget = (pid) => {
     play('click');
-    setSelectedTargets((prev) => {
-      if (prev.includes(pid)) return prev.filter((x) => x !== pid);
-      if (maxNightTargets === 1) return [pid];
-      return [...prev, pid].slice(-maxNightTargets);
-    });
+    setSelectedTargets((prev) => prev.includes(pid) ? prev.filter((x) => x !== pid) : (maxNightTargets === 1 ? [pid] : [...prev, pid].slice(-maxNightTargets)));
   };
 
   const rulesModal = rulesOpen && (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-sky-400/30 rounded-3xl p-5 max-w-md w-full max-h-[85vh] overflow-y-auto space-y-3 text-white mafia-pop">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-black flex items-center gap-2"><BookOpen size={18} className="text-sky-400" /> Qoidalar va Rollar</h3>
+          <h3 className="text-base font-black flex items-center gap-2"><BookOpen size={18} className="text-sky-400" /> Qoidalar va 10 ta Rol</h3>
           <button type="button" onClick={() => setRulesOpen(false)} className="p-1.5 rounded-xl bg-white/10"><X size={16} /></button>
         </div>
         <div className="space-y-2">
           {CASE_ROLES.map((r) => (
             <div key={r.id} className="p-2.5 rounded-xl bg-slate-800/80 border border-white/10 flex items-start gap-2.5 text-xs">
               <span className="text-2xl">{r.emoji}</span>
-              <div>
-                <p className="font-extrabold text-sky-200">{r.title}</p>
-                <p className="text-slate-300 text-[11px]">{r.desc}</p>
-              </div>
+              <div><p className="font-extrabold text-sky-200">{r.title}</p><p className="text-slate-300 text-[11px]">{r.desc}</p></div>
             </div>
           ))}
         </div>
@@ -636,15 +542,9 @@ export default function MafiaApp() {
         {rulesModal}
         <div className="max-w-md mx-auto space-y-4 pt-2 relative z-10">
           <div className="relative overflow-hidden rounded-3xl p-6 border border-sky-400/30 bg-gradient-to-br from-sky-500/20 via-indigo-600/25 to-slate-900/70 backdrop-blur-xl text-center shadow-2xl mafia-pop">
-            <button type="button" onClick={() => setRulesOpen(true)} className="absolute top-3 right-3 p-2 rounded-xl bg-white/10 hover:bg-white/20">
-              <HelpCircle size={18} />
-            </button>
-            <div className={`w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br ${selectedChar.grad} flex items-center justify-center text-5xl shadow-xl mb-3 animate-float-slow border border-white/30`}>
-              {selectedChar.id}
-            </div>
-            <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30">
-              ❄️ Sirli Shaharcha · Ro'yxatdan o'tishsiz
-            </span>
+            <button type="button" onClick={() => setRulesOpen(true)} className="absolute top-3 right-3 p-2 rounded-xl bg-white/10 hover:bg-white/20"><HelpCircle size={18} /></button>
+            <div className={`w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br ${selectedChar.grad} flex items-center justify-center text-5xl shadow-xl mb-3 animate-float-slow border border-white/30`}>{selectedChar.id}</div>
+            <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30">❄️ Ro'yxatdan o'tishsiz · 10 ta rol</span>
             <h1 className="text-3xl font-black mt-2">Qishki Mafia</h1>
             <p className="text-xs text-sky-200/85 mt-1">Obraz: <b>{selectedChar.name}</b> ({selectedChar.tag})</p>
           </div>
@@ -659,23 +559,13 @@ export default function MafiaApp() {
 
             <div>
               <label className="block text-xs font-bold text-sky-200 mb-2">Personajingizni tanlang</label>
-              <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                 {CHARACTERS.map((c) => {
                   const active = avatar === c.id;
                   return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => { play('click'); setAvatar(c.id); }}
-                      className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition ${
-                        active ? `bg-gradient-to-r ${c.grad} border-white/70 shadow-lg scale-[1.02]` : 'bg-slate-900/75 border-white/10'
-                      }`}
-                    >
+                    <button key={c.id} type="button" onClick={() => { play('click'); setAvatar(c.id); }} className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition ${active ? `bg-gradient-to-r ${c.grad} border-white/70 shadow-lg scale-[1.02]` : 'bg-slate-900/75 border-white/10'}`}>
                       <span className="text-2xl shrink-0">{c.id}</span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-white truncate">{c.name}</p>
-                        <p className="text-[10px] text-white/75 truncate">{c.tag}</p>
-                      </div>
+                      <div className="min-w-0"><p className="text-xs font-extrabold text-white truncate">{c.name}</p><p className="text-[10px] text-white/75 truncate">{c.tag}</p></div>
                     </button>
                   );
                 })}
@@ -688,9 +578,7 @@ export default function MafiaApp() {
 
             <form onSubmit={handleJoinRoom} className="pt-3 border-t border-white/10 flex gap-2">
               <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="Xona kodi (MF4821)" className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-white text-sm font-mono uppercase outline-none" />
-              <button type="submit" disabled={busy || !joinCode.trim()} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-extrabold text-sm disabled:opacity-40">
-                Kirish
-              </button>
+              <button type="submit" disabled={busy || !joinCode.trim()} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-extrabold text-sm disabled:opacity-40">Kirish</button>
             </form>
           </div>
         </div>
@@ -699,41 +587,24 @@ export default function MafiaApp() {
   }
 
   if (!room) return null;
-  const { status, me, players, secondsLeft, event, lastMorning, chat, privateLogs } = room;
+  const { status, me, players, secondsLeft, event, lastMorning, chat, privateLogs, storyText } = room;
   const isNight = status === 'night';
   const isDay = status === 'day_discuss' || status === 'day_vote';
   const isTrial = status === 'lynch_confirm' || status === 'avenger_shot';
   const isGhost = me && !me.alive && status !== 'finished';
   const alivePlayers = players.filter((p) => p.alive);
   const myRole = me?.role || '';
+  const hasBots = players.some((p) => p.isBot);
 
-  const bgGradient = isTrial
-    ? 'from-red-950 via-slate-950 to-slate-950'
-    : isNight
-    ? 'from-slate-950 via-indigo-950 to-slate-950'
-    : isDay
-    ? 'from-sky-800 via-sky-950 to-slate-950'
-    : 'from-sky-950 via-slate-900 to-slate-950';
-
+  const bgGradient = isTrial ? 'from-red-950 via-slate-950 to-slate-950' : isNight ? 'from-slate-950 via-indigo-950 to-slate-950' : isDay ? 'from-sky-800 via-sky-950 to-slate-950' : 'from-sky-950 via-slate-900 to-slate-950';
   const timerPct = Math.max(0, Math.min(1, secondsLeft / Math.max(maxPhaseSecRef.current, 1)));
   const circ = 2 * Math.PI * 15;
 
-  const guideText = (() => {
-    if (isGhost) return '👻 Siz arvohsiz — barcha rollarni ko‘rasiz va Arvoh chatida yozishingiz mumkin!';
-    if (status === 'lobby') return '👉 Do‘stlarni chaqiring (kamida 4 kishi) va «Tayyorman» bosing';
-    if (status === 'role_reveal') return '🎰 Sizga maxfiy rol tushmoqda — hech kimga ko‘rsatmang!';
-    if (status === 'night') {
-      if (['don', 'mafia', 'komissar', 'doktor', 'saboteur', 'maniak'].includes(myRole)) {
-        return me?.nightSubmitted ? '✅ Tungi harakatingiz qabul qilindi — tongni kuting' : '🌙 Tungi nishoningizni tanlang!';
-      }
-      return '❄️ Siz uxlayapsiz — zerikmaslik uchun Muz Tutish o‘ynang yoki Tun Bashorati qiling!';
-    }
-    if (status === 'day_discuss') return '🗣️ Muhokama qiling, «Muzli Iz» dalilini o‘qing va gumondorni belgilang!';
-    if (status === 'day_vote') return '⚖️ Sudga chiqariladigan odamga ovoz bering!';
-    if (status === 'lynch_confirm') return '🔨 Yakuniy hukm: Osilsinmi yoki rahm qilinsinmi?';
-    if (status === 'avenger_shot') return '💣 Qasoskor o‘z nishonini tanlamoqda!';
-    return '🏆 O‘yin yakunlandi — MVP ga ovoz bering!';
-  })();
+  // Har bir o'yinchiga nechta gumon va ovoz tushganini hisoblash
+  const suspectCounts = {};
+  const voteCounts = {};
+  players.forEach((p) => { if (p.suspectTarget) suspectCounts[p.suspectTarget] = (suspectCounts[p.suspectTarget] || 0) + 1; });
+  Object.values(room.dayVotes || {}).forEach((tgt) => { if (tgt && tgt !== 'skip') voteCounts[tgt] = (voteCounts[tgt] || 0) + 1; });
 
   return (
     <div className={`min-h-screen pb-24 bg-gradient-to-b ${bgGradient} text-white transition-colors duration-700 relative overflow-x-hidden`}>
@@ -742,18 +613,12 @@ export default function MafiaApp() {
 
       {phaseBanner && (
         <div className="pointer-events-none fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-6 mafia-pop">
-          <div className="text-center">
-            <div className="text-7xl mb-3 animate-bounce">{phaseBanner.icon}</div>
-            <h2 className="text-3xl font-black tracking-tight">{phaseBanner.title}</h2>
-            <p className="text-sm text-sky-200 mt-1 font-semibold">{phaseBanner.sub}</p>
-          </div>
+          <div className="text-center"><div className="text-7xl mb-3 animate-bounce">{phaseBanner.icon}</div><h2 className="text-3xl font-black">{phaseBanner.title}</h2><p className="text-sm text-sky-200 mt-1 font-semibold">{phaseBanner.sub}</p></div>
         </div>
       )}
 
       {gunFlash && (
-        <div className="pointer-events-none fixed inset-0 z-50 bg-red-500/40 flex items-center justify-center mafia-gunflash">
-          <div className="text-7xl">💥🔫</div>
-        </div>
+        <div className="pointer-events-none fixed inset-0 z-50 bg-red-500/40 flex items-center justify-center mafia-gunflash"><div className="text-7xl">💥🔫</div></div>
       )}
 
       <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
@@ -768,7 +633,7 @@ export default function MafiaApp() {
       </div>
 
       <div className="max-w-md mx-auto px-3.5 pt-3 space-y-3 relative z-10">
-        {/* TOP HEADER */}
+        {/* TOP BAR */}
         <div className="bg-slate-900/75 backdrop-blur-xl border border-white/15 rounded-2xl px-3 py-2.5 flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isNight ? 'bg-indigo-500/30' : 'bg-amber-500/25'}`}>
@@ -785,9 +650,7 @@ export default function MafiaApp() {
                 {status === 'avenger_shot' && '💣 Qasos'}
                 {status === 'finished' && '🏆 Yakun'}
               </p>
-              <p className="text-[10px] text-sky-300 font-semibold">
-                Tirik: {alivePlayers.length}/{players.length} {isGhost && '· 👻 Arvoh'}
-              </p>
+              <p className="text-[10px] text-sky-300 font-semibold">Tirik: {alivePlayers.length}/{players.length} {isGhost && '· 👻 Arvoh'}</p>
             </div>
           </div>
 
@@ -799,27 +662,21 @@ export default function MafiaApp() {
                   <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
                   <circle cx="18" cy="18" r="15" fill="none" stroke={secondsLeft <= 7 ? '#f87171' : '#38bdf8'} strokeWidth="3.2" strokeLinecap="round" strokeDasharray={`${timerPct * circ} ${circ}`} style={{ transition: 'stroke-dasharray 1s linear' }} />
                 </svg>
-                <div className={`absolute inset-0 flex items-center justify-center text-[11px] font-black ${secondsLeft <= 7 ? 'text-red-300 animate-pulse' : 'text-white'}`}>
-                  {secondsLeft}
-                </div>
+                <div className={`absolute inset-0 flex items-center justify-center text-[11px] font-black ${secondsLeft <= 7 ? 'text-red-300 animate-pulse' : 'text-white'}`}>{secondsLeft}</div>
               </div>
             )}
-            <button type="button" onClick={() => setRulesOpen(true)} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Qoidalar">
-              <HelpCircle size={15} />
-            </button>
-            <button type="button" onClick={toggleSound} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Ovoz">
-              {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-            </button>
-            <button type="button" onClick={handleLeaveRoom} className="p-2 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-200" title="Xonadan chiqish">
-              <LogOut size={15} />
-            </button>
+            <button type="button" onClick={() => setRulesOpen(true)} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Qoidalar"><HelpCircle size={15} /></button>
+            <button type="button" onClick={toggleSound} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Ovoz">{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}</button>
+            <button type="button" onClick={handleLeaveRoom} className="p-2 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-200" title="Xonadan chiqish"><LogOut size={15} /></button>
           </div>
         </div>
 
-        {/* TUSHUNARLI YO'RIQNOMA SATRI */}
-        <div className="bg-sky-500/15 border border-sky-400/25 rounded-xl px-3 py-2 text-[11px] font-semibold text-sky-100 text-center">
-          {guideText}
-        </div>
+        {/* BOSHLOVCHI HIKOYASI */}
+        {storyText && (
+          <div className="bg-sky-500/15 border border-sky-400/25 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-sky-100 text-center shadow">
+            🎙️ {storyText}
+          </div>
+        )}
 
         {copiedNotice && <div className="bg-emerald-500/25 border border-emerald-400/50 text-emerald-100 text-xs font-bold px-3 py-2 rounded-xl text-center mafia-pop">✅ {copiedNotice}</div>}
         {errMsg && <div className="bg-red-950/80 border border-red-400/50 text-red-200 text-xs p-2.5 rounded-xl">⚠️ {errMsg}</div>}
@@ -843,25 +700,35 @@ export default function MafiaApp() {
             </div>
 
             <div className="bg-slate-900/75 backdrop-blur border border-white/10 rounded-2xl p-3">
-              <p className="text-[11px] font-bold text-sky-200 mb-2">Personajni almashtirish:</p>
+              <p className="text-[11px] font-bold text-sky-200 mb-2">Personajingiz:</p>
               <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {CHARACTERS.map((c) => {
-                  const active = me?.avatar === c.id;
-                  return (
-                    <button key={c.id} type="button" onClick={() => { play('click'); apiCall('/api/mafia/join', 'POST', { room_id: roomId, avatar: c.id }).then(() => fetchRoomState(roomId)); }} className={`px-2.5 py-1.5 rounded-xl border shrink-0 flex items-center gap-1.5 text-xs font-bold ${active ? `bg-gradient-to-r ${c.grad} border-white/60 shadow` : 'bg-slate-900/80 border-white/10'}`}>
-                      <span>{c.id}</span>
-                      <span className="text-[10px]">{c.name}</span>
-                    </button>
-                  );
-                })}
+                {CHARACTERS.map((c) => (
+                  <button key={c.id} type="button" onClick={() => { play('click'); apiCall('/api/mafia/join', 'POST', { room_id: roomId, avatar: c.id }).then(() => fetchRoomState(roomId)); }} className={`px-2.5 py-1.5 rounded-xl border shrink-0 flex items-center gap-1.5 text-xs font-bold ${me?.avatar === c.id ? `bg-gradient-to-r ${c.grad} border-white/60 shadow` : 'bg-slate-900/80 border-white/10'}`}>
+                    <span>{c.id}</span><span className="text-[10px]">{c.name}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="bg-slate-900/75 backdrop-blur border border-white/15 rounded-2xl p-4 space-y-2.5">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-extrabold text-sky-300 uppercase flex items-center gap-1.5"><Users size={14} /> O'yinchilar ({players.length}/16)</span>
-                <span className="text-[11px] text-slate-300">Kamida 4 kishi</span>
+                {me?.isHost && (
+                  <div className="flex gap-1.5">
+                    {players.length < 6 && (
+                      <button type="button" onClick={() => apiCall('/api/mafia/bots/fill', 'POST', { room_id: roomId }).then(() => fetchRoomState(roomId))} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold inline-flex items-center gap-1">
+                        <Bot size={12} /> +AI Botlar
+                      </button>
+                    )}
+                    {hasBots && (
+                      <button type="button" onClick={() => apiCall('/api/mafia/bots/clear', 'POST', { room_id: roomId }).then(() => fetchRoomState(roomId))} className="px-2 py-1 rounded-lg bg-red-600/30 text-red-200 text-[10px] font-bold inline-flex items-center gap-1">
+                        <Trash2 size={11} /> Botlarni olish
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
+
               <div className="grid grid-cols-2 gap-2">
                 {players.map((p) => {
                   const ch = CHAR_MAP[p.avatar] || CHARACTERS[0];
@@ -874,7 +741,7 @@ export default function MafiaApp() {
                             <span className="truncate">{p.name}</span>
                             {p.isHost && <Crown size={11} className="text-amber-400 shrink-0" />}
                           </p>
-                          <p className="text-[10px] text-slate-400 truncate">{ch.name}</p>
+                          <p className="text-[10px] text-slate-400 truncate">{p.isBot ? '🤖 AI' : ch.name}</p>
                         </div>
                       </div>
                       <span>{p.ready ? '✅' : '⏳'}</span>
@@ -888,10 +755,10 @@ export default function MafiaApp() {
               <div className="bg-slate-900/75 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs">
                 <p className="font-bold text-sky-300 flex items-center gap-1.5"><SlidersHorizontal size={14} /> Sozlamalar</p>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => updateHostSettings({ clues: !room.settings?.clues })} className={`px-3 py-1.5 rounded-xl font-bold border ${room.settings?.clues ? 'bg-sky-500/30 border-sky-400' : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
+                  <button type="button" onClick={() => apiCall('/api/mafia/settings', 'POST', { room_id: roomId, ...(room.settings || {}), clues: !room.settings?.clues }).then(() => fetchRoomState(roomId))} className={`px-3 py-1.5 rounded-xl font-bold border ${room.settings?.clues ? 'bg-sky-500/30 border-sky-400' : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
                     🔎 Dalillar: {room.settings?.clues ? 'Yoqilgan' : "O'chiq"}
                   </button>
-                  <button type="button" onClick={() => updateHostSettings({ events: !room.settings?.events })} className={`px-3 py-1.5 rounded-xl font-bold border ${room.settings?.events ? 'bg-indigo-500/30 border-indigo-400' : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
+                  <button type="button" onClick={() => apiCall('/api/mafia/settings', 'POST', { room_id: roomId, ...(room.settings || {}), events: !room.settings?.events }).then(() => fetchRoomState(roomId))} className={`px-3 py-1.5 rounded-xl font-bold border ${room.settings?.events ? 'bg-indigo-500/30 border-indigo-400' : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
                     ❄️ Hodisalar: {room.settings?.events ? 'Yoqilgan' : "O'chiq"}
                   </button>
                 </div>
@@ -913,65 +780,134 @@ export default function MafiaApp() {
 
         {status === 'role_reveal' && me?.role && <RoleCaseSpinner actualRoleId={myRole} roleInfo={me.roleInfo} play={play} />}
 
-        {/* BOSIB TURIB KO'RILADIGAN MAXFIY ROL KARTASI */}
+        {/* MAXFIY ROL KARTASI (BOSIB TURIB KO'RISH) */}
         {status !== 'lobby' && status !== 'role_reveal' && status !== 'finished' && me?.roleInfo && (
           <div
             onMouseDown={() => setPeeking(true)} onMouseUp={() => setPeeking(false)} onMouseLeave={() => setPeeking(false)}
             onTouchStart={() => setPeeking(true)} onTouchEnd={() => setPeeking(false)} onTouchCancel={() => setPeeking(false)}
-            className={`select-none cursor-pointer rounded-2xl p-4 border text-center transition shadow-lg backdrop-blur-xl ${
+            className={`select-none cursor-pointer rounded-2xl p-3.5 border text-center transition shadow-lg backdrop-blur-xl ${
               peeking || isGhost
-                ? me.roleInfo.team === 'mafia'
-                  ? 'bg-gradient-to-br from-red-900/85 to-slate-900 border-red-400/60'
-                  : me.roleInfo.team === 'maniak'
-                  ? 'bg-gradient-to-br from-purple-900/85 to-slate-900 border-purple-400/60'
-                  : 'bg-gradient-to-br from-sky-900/85 to-slate-900 border-sky-400/60'
+                ? me.roleInfo.team === 'mafia' ? 'bg-gradient-to-br from-red-900/85 to-slate-900 border-red-400/60'
+                : me.roleInfo.team === 'maniak' ? 'bg-gradient-to-br from-purple-900/85 to-slate-900 border-purple-400/60'
+                : 'bg-gradient-to-br from-sky-900/85 to-slate-900 border-sky-400/60'
                 : 'bg-slate-900/75 border-white/15'
             }`}
           >
             {peeking || isGhost ? (
-              <div className="mafia-pop">
-                <p className="text-[10px] uppercase tracking-widest text-sky-300 font-bold">Sizning maxfiy rolingiz</p>
-                <p className="text-lg font-black mt-0.5">{me.roleInfo.title}</p>
-                <p className="text-xs text-slate-200 mt-1">{me.roleInfo.desc}</p>
-              </div>
+              <div className="mafia-pop"><p className="text-[10px] uppercase text-sky-300 font-bold">Maxfiy rolingiz</p><p className="text-base font-black">{me.roleInfo.title}</p><p className="text-[11px] text-slate-200 mt-0.5">{me.roleInfo.desc}</p></div>
             ) : (
-              <div className="flex items-center justify-center gap-2 py-1 text-xs font-bold text-sky-200">
-                <Eye size={16} /> Rolni ko'rish uchun bosib turing (yashirin)
-              </div>
+              <div className="flex items-center justify-center gap-2 py-0.5 text-xs font-bold text-sky-200"><Eye size={16} /> Rolni ko'rish uchun bosib turing (yashirin)</div>
             )}
           </div>
         )}
 
         {status !== 'lobby' && event?.id && event.id !== 'normal' && (
           <div className="bg-indigo-500/25 backdrop-blur border border-indigo-400/40 rounded-xl p-2.5 text-xs text-indigo-100 flex items-center gap-2">
-            <Sparkles size={16} className="text-cyan-300 shrink-0" />
+            <Sparkles size={15} className="text-cyan-300 shrink-0" />
             <span><b>{event.title}:</b> {event.desc}</span>
           </div>
         )}
 
         {lastMorning && status === 'day_discuss' && (
           <div className="bg-slate-900/80 backdrop-blur border border-amber-400/40 rounded-2xl p-3.5 space-y-1.5 text-xs shadow-lg mafia-pop">
-            <p className="font-extrabold text-amber-300">☀️ {lastMorning.round}-tong xabarlari:</p>
             {lastMorning.killed?.length > 0 ? (
               lastMorning.killed.map((k) => (
-                <p key={k.id} className="text-red-300 font-semibold flex items-center gap-1.5">
-                  <Skull size={14} /> {k.avatar} <b>{k.name}</b> bu tun halok bo'ldi ({k.role})
-                </p>
+                <p key={k.id} className="text-red-300 font-semibold flex items-center gap-1.5"><Skull size={14} /> {k.avatar} <b>{k.name}</b> halok bo'ldi ({k.role})</p>
               ))
             ) : (
               <p className="text-emerald-300 font-semibold">✨ Bu tun hech kim halok bo'lmadi!</p>
             )}
-            {lastMorning.savedCount > 0 && <p className="text-sky-300">🩺 Doktor kimnidir o'limdan saqlab qoldi!</p>}
-            {lastMorning.luckyGuessers?.length > 0 && (
-              <p className="text-purple-300 font-semibold">🔮 To'g'ri bashorat qildi: {lastMorning.luckyGuessers.join(', ')}</p>
-            )}
+            {lastMorning.savedCount > 0 && <p className="text-sky-300">🩺 Doktor kimnidir qutqardi!</p>}
+            {lastMorning.luckyGuessers?.length > 0 && <p className="text-purple-300 font-semibold">🔮 To'g'ri bashorat: {lastMorning.luckyGuessers.join(', ')}</p>}
             {lastMorning.clue && <p className="bg-sky-950/90 border border-sky-400/30 rounded-xl p-2.5 text-cyan-200 font-semibold">{lastMorning.clue}</p>}
           </div>
         )}
 
-        {/* TUNGI HARAKAT YOKI ZERIKTIRMAYDIGAN KUTISH O'YINI + BASHORAT */}
+        {/* VIZUAL SHAHARCHA MAYDONI (Hamma o'yinchilar jonli holati + interaktiv tanlov) */}
+        {['day_discuss', 'day_vote'].includes(status) && (
+          <div className="bg-slate-900/75 backdrop-blur border border-white/15 rounded-2xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-extrabold text-sky-300 uppercase">
+                {status === 'day_discuss' ? '🏘️ Shaharcha (gumon qilish uchun bosing)' : '⚖️ Ovoz berish (1 kishini tanlang)'}
+              </span>
+              {status === 'day_discuss' && me?.isHost && (
+                <button type="button" onClick={() => apiCall('/api/mafia/skip-discuss', 'POST', { room_id: roomId }).then(() => fetchRoomState(roomId))} className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-600">
+                  ⏩ Ovoz berishga
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {players.map((p) => {
+                const ch = CHAR_MAP[p.avatar] || CHARACTERS[0];
+                const isMe = p.id === me?.id;
+                const susCnt = suspectCounts[p.id] || 0;
+                const vCnt = voteCounts[p.id] || 0;
+                const isSuspectedByMe = me?.suspectTarget === p.id;
+                const isVotedByMe = me?.votedTarget === p.id;
+                const canTap = me?.alive && p.alive && !isMe;
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={!canTap}
+                    onClick={() => {
+                      if (!canTap) return;
+                      play('click');
+                      if (status === 'day_discuss') {
+                        apiCall('/api/mafia/suspect', 'POST', { room_id: roomId, target: isSuspectedByMe ? '' : p.id }).then(() => fetchRoomState(roomId));
+                      } else {
+                        apiCall('/api/mafia/vote', 'POST', { room_id: roomId, target: p.id }).then(() => fetchRoomState(roomId));
+                      }
+                    }}
+                    className={`relative p-2.5 rounded-2xl border text-left transition flex items-center justify-between gap-1.5 ${
+                      !p.alive
+                        ? 'bg-slate-950/50 border-red-900/40 opacity-55'
+                        : isVotedByMe || isSuspectedByMe
+                        ? 'bg-amber-600/35 border-amber-300 shadow-lg'
+                        : isMe
+                        ? 'bg-sky-900/40 border-sky-400/50'
+                        : 'bg-slate-950/75 border-white/10 hover:border-sky-400/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`w-8 h-8 rounded-xl bg-gradient-to-br ${ch.grad} flex items-center justify-center text-lg shrink-0`}>
+                        {p.alive ? p.avatar : '💀'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-xs font-bold truncate ${!p.alive ? 'line-through text-red-300' : ''}`}>
+                          {p.name} {isMe && '(Siz)'}
+                        </p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {p.roleTitle || (p.alive ? ch.name : "Halok bo'lgan")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-0.5 shrink-0">
+                      {susCnt > 0 && status === 'day_discuss' && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-bold">👀 {susCnt}</span>
+                      )}
+                      {vCnt > 0 && status === 'day_vote' && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-500/40 text-red-100 text-[10px] font-bold">🗳️ {vCnt}</span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {status === 'day_vote' && me?.alive && (
+              <button type="button" onClick={() => apiCall('/api/mafia/vote', 'POST', { room_id: roomId, target: 'skip' }).then(() => fetchRoomState(roomId))} className={`w-full py-2 rounded-xl text-xs font-bold ${me.votedTarget === 'skip' ? 'bg-sky-600' : 'bg-slate-800'}`}>
+                ⏭ Hech kim (O'tkazish)
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* TUNGI HARAKAT YOKI ZERIKTIRMAYDIGAN KUTISH O'YINI */}
         {status === 'night' && me?.alive && (
-          ['don', 'mafia', 'komissar', 'doktor', 'saboteur', 'maniak'].includes(myRole) && !me.nightSubmitted ? (
+          ['don', 'mafia', 'komissar', 'doktor', 'saboteur', 'lookout', 'maniak'].includes(myRole) && !me.nightSubmitted ? (
             <div className="bg-slate-900/80 backdrop-blur border border-indigo-400/40 rounded-2xl p-4 space-y-3 shadow-lg">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-extrabold text-indigo-300 uppercase">🌙 Tungi nishonni tanlang</p>
@@ -1013,28 +949,6 @@ export default function MafiaApp() {
               <IceCatchMiniGame play={play} />
             </div>
           )
-        )}
-
-        {/* KUNDUZGI OVOZ BERISH */}
-        {status === 'day_vote' && me?.alive && (
-          <div className="bg-slate-900/80 backdrop-blur border border-amber-400/40 rounded-2xl p-4 space-y-2.5 shadow-lg">
-            <p className="text-xs font-extrabold text-amber-300 uppercase">⚖️ Kimni sudga chiqaramiz?</p>
-            <div className="grid grid-cols-2 gap-2">
-              {alivePlayers.filter((p) => p.id !== me.id).map((p) => {
-                const voteCount = Object.values(room.dayVotes || {}).filter((v) => v === p.id).length;
-                const votedMe = me.votedTarget === p.id;
-                return (
-                  <button key={p.id} type="button" onClick={() => apiCall('/api/mafia/vote', 'POST', { room_id: roomId, target: p.id }).then(() => fetchRoomState(roomId))} className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between ${votedMe ? 'bg-amber-600 border-amber-300 shadow-lg' : 'bg-slate-950/75 border-white/10'}`}>
-                    <span className="truncate">{p.avatar} {p.name}</span>
-                    {voteCount > 0 && <span className="px-1.5 py-0.5 rounded bg-black/40 text-[10px]">{voteCount}</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <button type="button" onClick={() => apiCall('/api/mafia/vote', 'POST', { room_id: roomId, target: 'skip' }).then(() => fetchRoomState(roomId))} className={`w-full py-2.5 rounded-xl text-xs font-bold ${me.votedTarget === 'skip' ? 'bg-sky-600' : 'bg-slate-800'}`}>
-              ⏭ Hech kim (O'tkazish)
-            </button>
-          </div>
         )}
 
         {/* YAKUNIY HUKM */}
@@ -1110,46 +1024,30 @@ export default function MafiaApp() {
           </div>
         )}
 
-        {/* CHAT + TEZKOR IBORALAR + GUMON */}
+        {/* CHAT + TEZKOR IBORALAR */}
         {status !== 'lobby' && (
           <div className="bg-slate-900/75 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => setChatChannel('public')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${chatChannel === 'public' ? 'bg-sky-600' : 'bg-slate-800'}`}>💬 Umumiy</button>
-                {(isGhost || status === 'finished') && (
-                  <button type="button" onClick={() => setChatChannel('ghost')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${chatChannel === 'ghost' ? 'bg-purple-600' : 'bg-slate-800'}`}><Ghost size={12} /> Arvohlar</button>
-                )}
-                {(['don', 'mafia'].includes(myRole) || isGhost) && (
-                  <button type="button" onClick={() => setChatChannel('mafia')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${chatChannel === 'mafia' ? 'bg-red-600' : 'bg-slate-800'}`}>🕶️ Mafiya</button>
-                )}
-              </div>
-              {status === 'day_discuss' && me?.isHost && (
-                <button type="button" onClick={() => apiCall('/api/mafia/skip-discuss', 'POST', { room_id: roomId }).then(() => fetchRoomState(roomId))} className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-600">
-                  ⏩ Ovoz berishga
-                </button>
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => setChatChannel('public')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${chatChannel === 'public' ? 'bg-sky-600' : 'bg-slate-800'}`}>💬 Shaharcha</button>
+              {(isGhost || status === 'finished') && (
+                <button type="button" onClick={() => setChatChannel('ghost')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${chatChannel === 'ghost' ? 'bg-purple-600' : 'bg-slate-800'}`}><Ghost size={12} /> Arvohlar</button>
+              )}
+              {(['don', 'mafia'].includes(myRole) || isGhost) && (
+                <button type="button" onClick={() => setChatChannel('mafia')} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${chatChannel === 'mafia' ? 'bg-red-600' : 'bg-slate-800'}`}>🕶️ Mafiya</button>
               )}
             </div>
 
             {status === 'day_discuss' && me?.alive && (
-              <>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {alivePlayers.filter((p) => p.id !== me.id).map((p) => (
-                    <button key={p.id} type="button" onClick={() => apiCall('/api/mafia/suspect', 'POST', { room_id: roomId, target: me.suspectTarget === p.id ? '' : p.id }).then(() => fetchRoomState(roomId))} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border ${me.suspectTarget === p.id ? 'bg-amber-600 border-amber-300' : 'bg-slate-950/70 border-white/15'}`}>
-                      👀 {p.name}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {QUICK_TAUNTS.map((qt) => (
-                    <button key={qt} type="button" onClick={() => sendChatText(qt, 'public')} className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/30 text-[10px] font-bold whitespace-nowrap text-sky-100">
-                      ⚡ {qt}
-                    </button>
-                  ))}
-                </div>
-              </>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {QUICK_TAUNTS.map((qt) => (
+                  <button key={qt} type="button" onClick={() => sendChatText(qt, 'public')} className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/30 text-[10px] font-bold whitespace-nowrap text-sky-100">
+                    ⚡ {qt}
+                  </button>
+                ))}
+              </div>
             )}
 
-            <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 text-xs">
+            <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1 text-xs">
               {chat.filter((m) => m.channel === chatChannel).length === 0 ? (
                 <p className="text-slate-400 text-center py-3">Xabarlar yo'q</p>
               ) : (
@@ -1183,4 +1081,4 @@ export default function MafiaApp() {
       </div>
     </div>
   );
-  }
+   }
