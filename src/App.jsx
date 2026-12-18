@@ -11,6 +11,7 @@ const QuizMiniApp = lazy(() => import('./pages/QuizMiniApp'));
 const ViktorinaApp = lazy(() => import('./pages/ViktorinaApp'));
 const StudentMiniApp = lazy(() => import('./pages/StudentMiniApp'));
 const MafiaApp = lazy(() => import('./pages/MafiaApp'));
+const TatilApp = lazy(() => import('./pages/TatilApp'));
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Students = lazy(() => import('./pages/admin/Students'));
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="/viktorina-app" element={<ViktorinaApp />} />
           <Route path="/student-app" element={<StudentMiniApp />} />
           <Route path="/mafia-app" element={<MafiaApp />} />
+          <Route path="/tatil-app" element={<TatilApp />} />
 
           <Route
             element={
@@ -146,4 +148,4 @@ export default function App() {
       </Suspense>
     </>
   );
-}
+              }
