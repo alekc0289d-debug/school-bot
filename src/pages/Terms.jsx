@@ -50,15 +50,18 @@ export default function Terms() {
               </ul>
             </section>
 
-            <section className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <h2 className="text-base font-bold text-amber-900 mb-1.5">
-                3. Oylik to'lov — 2 000 so'm va Pul mukofoti fondi
+            <section className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+              <h2 className="text-base font-bold text-amber-900">
+                3. Oylik to'lov — 2 000 so'm, Jarima va Pul mukofoti fondi
               </h2>
               <p className="text-amber-900/90">
                 Platformaning 24/7 ishlashi hamda o'quvchilarni rag'batlantirish uchun
                 har bir o'quvchidan oyiga <strong>2 000 so'm</strong> miqdorida to'lov olinadi:
               </p>
-              <ul className="list-disc pl-6 space-y-1 mt-2 text-amber-900/90">
+              <ul className="list-disc pl-6 space-y-1 text-amber-900/90">
+                <li>
+                  <strong>Topshirish tartibi:</strong> To'lovni o'quvchi <strong>sinf sardoriga</strong> yoki <strong>adminga</strong> topshiradi.
+                </li>
                 <li>
                   <strong>Server va AI xarajatlari:</strong> Railway, Firebase va Groq AI o'qituvchi xizmati.
                 </li>
@@ -67,8 +70,9 @@ export default function Terms() {
                   <strong>Pul mukofoti 💰</strong> beriladi.
                 </li>
                 <li>
-                  <strong>Ixtiyoriylik:</strong> To'lov shartiga o'z roziligingiz bilan qo'shilasiz,
-                  xohlagan vaqtda tizimdan chiqishingiz mumkin.
+                  <strong>Kechiktirish va Jarima:</strong> Agar joriy oy oxirigacha oylik to'lov amalga oshirilmasa,
+                  foydalanuvchi shartlari buzilgan hisoblanadi va <strong>20 000 so'm</strong> miqdorida jarima
+                  qo'llaniladi (admin belgilagan oxirgi sanagacha topshirilishi shart).
                 </li>
               </ul>
             </section>
@@ -78,21 +82,17 @@ export default function Terms() {
                 4. Xavfsizlik
               </h2>
               <ul className="list-disc pl-6 space-y-1">
-                <li>
-                  eMaktab login-parolingiz <strong>AES-256</strong> bilan shifrlanadi.
-                </li>
+                <li>eMaktab login-parolingiz <strong>AES-256</strong> bilan shifrlanadi.</li>
                 <li>Uchinchi shaxslarga hech qanday ma'lumot berilmaydi.</li>
-                <li>
-                  Favqulodda holatlarda administrator faqat sabab ko'rsatgan holda
-                  (audit log orqali) kirish ma'lumotini ko'rishi mumkin.
-                </li>
+                <li>Favqulodda holatlarda administrator faqat sabab ko'rsatgan holda (audit log orqali) ko'rishi mumkin.</li>
               </ul>
             </section>
 
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
               <p className="text-sm text-emerald-800">
-                <strong>✅ Rozilik:</strong> Ro'yxatdan o'tish orqali siz barcha shartlarga
-                va oylik <strong>2 000 so'm</strong> to'lovga to'liq rozilik bildirasiz.
+                <strong>✅ Rozilik:</strong> Ro'yxatdan o'tish orqali siz barcha shartlarga,
+                oylik <strong>2 000 so'm</strong> to'lov va kechiktirilganda belgilangan jarima
+                qoidasiga to'liq rozilik bildirasiz.
               </p>
             </div>
           </div>
